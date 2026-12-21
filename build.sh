@@ -2,7 +2,7 @@
 # Downloads the official NetBird release binaries and builds the webOS IPK.
 # Requires: curl, tar, node/npm  (npm install -g @webos-tools/cli)
 set -e
-VER="${1:-0.85.1}"
+VER="${1:-0.85.2}"
 BASE="https://github.com/netbirdio/netbird/releases/download/v$VER"
 cd "$(dirname "$0")"
 mkdir -p tmp out
