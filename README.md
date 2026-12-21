@@ -21,6 +21,7 @@ The web UI (index.html) is only an info page; the client is started with `bin/st
 
 ## Limits
 Needs a rooted TV. No autostart. Userspace mode if the TV has no /dev/net/tun.
+
 Tested on:
 LG B4 WebOS 11.2.0 (26) FW 43.22.79
 
