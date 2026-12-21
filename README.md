@@ -11,7 +11,7 @@ The web UI (index.html) is only an info page; the client is started with `bin/st
 
 ## Build
     npm install -g @webos-tools/cli
-    ./build.sh            # or ./build.sh 0.85.1
+    ./build.sh            # or ./build.sh 0.85.2
 
 ## Install
     ares-setup-device
@@ -21,7 +21,8 @@ The web UI (index.html) is only an info page; the client is started with `bin/st
 
 ## Limits
 Needs a rooted TV. No autostart. Userspace mode if the TV has no /dev/net/tun.
-Untested across models and firmware.
+Tested on:
+LG B4 WebOS 11.2.0 (26) FW 43.22.79
 
 ## Licenses
 NetBird: https://github.com/netbirdio/netbird (client code is BSD-3-Clause; the management, signal and
