@@ -20,7 +20,7 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
     sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <SETUP_KEY> [management-url]
 
 ## Limits
-Needs a rooted TV. No autostart. Userspace mode if the TV has no /dev/net/tun.
+Needs a rooted TV.
 
 Tested on:
 
