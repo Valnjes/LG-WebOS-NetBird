@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>NetBird</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{background:#1e2327;color:#fff;font-family:sans-serif;font-size:32px;padding:60px;margin:0}
+  h1{margin:0 0 10px}
+  p.sub{color:#aaa;font-size:24px;margin:0 0 40px}
+  .row{display:flex;gap:40px;margin-bottom:30px}
+  button{font-size:34px;padding:28px 48px;border:4px solid transparent;border-radius:14px;
+         background:#2c343a;color:#fff;cursor:pointer;min-width:420px}
+  button:focus{outline:none;border-color:#f68330;background:#3a454d}
+  button:disabled{opacity:.5}
+  .upb{background:#1f6b3a} .upb:focus{background:#278a4b;border-color:#f68330}
+  .downb{background:#7a2a2a} .downb:focus{background:#9a3636;border-color:#f68330}
+  pre{background:#11161a;border-radius:10px;padding:24px;font-size:22px;min-height:200px;
+      white-space:pre-wrap;word-break:break-word;color:#cfd8dc}
+  code{color:#f68330}
+</style></head>
+<body>
+<h1>NetBird v0.86.1 (experimental)</h1>
+<p class="sub">Rooted TV with Homebrew Channel required. Register once with <code>bin/start.sh &lt;SETUP_KEY&gt;</code> over SSH.</p>
+<div class="row">
+  <button id="up" class="upb" tabindex="1">netbird-arm64 UP</button>
+  <button id="down" class="downb" tabindex="2">netbird-arm64 DOWN</button>
+</div>
+<div class="row">
+  <button id="up6" class="upb" tabindex="3">netbird-armv6 UP</button>
+  <button id="down6" class="downb" tabindex="4">netbird-armv6 DOWN</button>
+</div>
+<pre id="out">Ready.</pre>
+<script>
+var APPDIR = '/media/developer/apps/usr/palm/applications/com.netbird.webos/bin';
+var out = document.getElementById('out');
+var btns = [document.getElementById('up'), document.getElementById('down'),
+            document.getElementById('up6'), document.getElementById('down6')]; // grid: 2 columns
+
+function run(action, arch, btnIndex) {
+  btns.forEach(function (b) { b.disabled = true; });
+  out.textContent = 'Running netbird-' + arch + ' ' + action.toUpperCase() + ' ...';
+  if (typeof PalmServiceBridge === 'undefined') {
+    out.textContent = 'PalmServiceBridge not available (not running on webOS).';
+    btns.forEach(function (b) { b.disabled = false; });
+    return;
+  }
+  try {
+    var bridge = new PalmServiceBridge();
+    bridge.onservicecallback = function (msg) {
+      var r = {};
+      try { r = JSON.parse(msg); } catch (e) { r = { errorText: String(msg) }; }
+      var text = (r.stdoutString || '') + (r.stderrString || '');
+      if (r.errorText) text += '\n' + r.errorText;
+      if (!text.trim()) text = r.returnValue ? 'Done (no output).' : 'Failed: ' + msg;
+      out.textContent = text;
+      btns.forEach(function (b) { b.disabled = false; });
+      btns[btnIndex].focus();
+    };
+    bridge.call('luna://org.webosbrew.hbchannel.service/exec',
+      JSON.stringify({ command: 'sh ' + APPDIR + '/nb-ctl.sh ' + action + ' ' + arch + ' 2>&1' }));
+  } catch (e) {
+    out.textContent = 'Error: ' + e;
+    btns.forEach(function (b) { b.disabled = false; });
+  }
+}
+
+document.getElementById('up').addEventListener('click', function () { run('up', 'arm64', 0); });
+document.getElementById('down').addEventListener('click', function () { run('down', 'arm64', 1); });
+document.getElementById('up6').addEventListener('click', function () { run('up', 'armv6', 2); });
+document.getElementById('down6').addEventListener('click', function () { run('down', 'armv6', 3); });
+
+// D-pad navigation for the TV remote (2x2 grid)
+document.addEventListener('keydown', function (e) {
+  var i = btns.indexOf(document.activeElement);
+  if (i < 0) return;
+  var n = i;
+  if (e.keyCode === 37 && i % 2 === 1) n = i - 1;
+  if (e.keyCode === 39 && i % 2 === 0) n = i + 1;
+  if (e.keyCode === 38 && i >= 2) n = i - 2;
+  if (e.keyCode === 40 && i < 2) n = i + 2;
+  if ([37, 38, 39, 40].indexOf(e.keyCode) >= 0) { btns[n].focus(); e.preventDefault(); }
+});
+btns[0].focus();
+</script>
+</body></html>

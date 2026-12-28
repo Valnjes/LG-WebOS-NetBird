@@ -1,0 +1,12 @@
+{
+  "id": "com.netbird.webos",
+  "version": "0.86.1",
+  "vendor": "Unofficial",
+  "type": "web",
+  "main": "index.html",
+  "title": "NetBird",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "uiRevision": 2,
+  "requiredACG": []
+}
