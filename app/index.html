@@ -1,83 +1,49 @@
-<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>NetBird</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  body{background:#1e2327;color:#fff;font-family:sans-serif;font-size:32px;padding:60px;margin:0}
-  h1{margin:0 0 10px}
-  p.sub{color:#aaa;font-size:24px;margin:0 0 40px}
-  .row{display:flex;gap:40px;margin-bottom:30px}
-  button{font-size:34px;padding:28px 48px;border:4px solid transparent;border-radius:14px;
-         background:#2c343a;color:#fff;cursor:pointer;min-width:420px}
-  button:focus{outline:none;border-color:#f68330;background:#3a454d}
-  button:disabled{opacity:.5}
-  .upb{background:#1f6b3a} .upb:focus{background:#278a4b;border-color:#f68330}
-  .downb{background:#7a2a2a} .downb:focus{background:#9a3636;border-color:#f68330}
-  pre{background:#11161a;border-radius:10px;padding:24px;font-size:22px;min-height:200px;
-      white-space:pre-wrap;word-break:break-word;color:#cfd8dc}
-  code{color:#f68330}
-</style></head>
-<body>
-<h1>NetBird v0.86.1 (experimental)</h1>
-<p class="sub">Rooted TV with Homebrew Channel required. Register once with <code>bin/start.sh &lt;SETUP_KEY&gt;</code> over SSH.</p>
-<div class="row">
-  <button id="up" class="upb" tabindex="1">netbird-arm64 UP</button>
-  <button id="down" class="downb" tabindex="2">netbird-arm64 DOWN</button>
-</div>
-<div class="row">
-  <button id="up6" class="upb" tabindex="3">netbird-armv6 UP</button>
-  <button id="down6" class="downb" tabindex="4">netbird-armv6 DOWN</button>
-</div>
-<pre id="out">Ready.</pre>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>NetBird</title><style>
+body{margin:0;padding:2.5vw 5vw;background:#121212;color:#eee;font:1.15vw sans-serif}
+#w{display:flex;gap:3vw}#l{width:30vw}#r{flex:1}
+h1{font-size:1.8vw;margin:0 0 1.5vw;display:flex;gap:1vw;align-items:center}h1 img{width:3vw;border-radius:.5vw}
+.c{background:#1c1c1c;border:1px solid #2e2e2e;border-radius:.7vw;padding:1.3vw;margin-bottom:1vw}
+.kv{display:flex;margin-top:.7vw}.kv b{width:8vw;color:#999;font-weight:400}
+button,input{font:inherit;background:#262626;color:#eee;border:.2vw solid transparent;border-radius:.6vw;padding:.7vw 1.3vw;margin:0 .5vw .6vw 0}
+button:focus,input:focus{outline:0;border-color:#fff}.on{background:#eee;color:#111}.g{background:#2f9e44}
+.wide{width:100%}input{width:92%}
+#d{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;max-height:40vw;overflow:auto}#d .c{margin:0}#d .c:focus{outline:.2vw solid #fff}
+.off{opacity:.55}.dot{color:#40c057}.off .dot{color:#777}small{color:#999}pre{white-space:pre-wrap;word-break:break-all;color:#bbb}
+</style></head><body><div id="w"><div id="l">
+<h1><img src="largeIcon.png">NetBird Manager<button id="gear">⚙</button></h1>
+<div class="c"><div id="me"></div><button id="tg">…</button></div>
+<button id="up" class="wide on" hidden></button>
+<div id="set" class="c" hidden><input id="key" placeholder="Setup key"><input id="url" placeholder="Management URL (optional)">
+<button id="reg">Register</button><button id="boot">Start on boot</button><button id="rev">Use built-in version</button></div>
+<pre id="o"></pre></div>
+<div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="exit">Exit nodes</button></div><div id="d"></div></div></div>
 <script>
-var APPDIR = '/media/developer/apps/usr/palm/applications/com.netbird.webos/bin';
-var out = document.getElementById('out');
-var btns = [document.getElementById('up'), document.getElementById('down'),
-            document.getElementById('up6'), document.getElementById('down6')]; // grid: 2 columns
-
-function run(action, arch, btnIndex) {
-  btns.forEach(function (b) { b.disabled = true; });
-  out.textContent = 'Running netbird-' + arch + ' ' + action.toUpperCase() + ' ...';
-  if (typeof PalmServiceBridge === 'undefined') {
-    out.textContent = 'PalmServiceBridge not available (not running on webOS).';
-    btns.forEach(function (b) { b.disabled = false; });
-    return;
-  }
-  try {
-    var bridge = new PalmServiceBridge();
-    bridge.onservicecallback = function (msg) {
-      var r = {};
-      try { r = JSON.parse(msg); } catch (e) { r = { errorText: String(msg) }; }
-      var text = (r.stdoutString || '') + (r.stderrString || '');
-      if (r.errorText) text += '\n' + r.errorText;
-      if (!text.trim()) text = r.returnValue ? 'Done (no output).' : 'Failed: ' + msg;
-      out.textContent = text;
-      btns.forEach(function (b) { b.disabled = false; });
-      btns[btnIndex].focus();
-    };
-    bridge.call('luna://org.webosbrew.hbchannel.service/exec',
-      JSON.stringify({ command: 'sh ' + APPDIR + '/nb-ctl.sh ' + action + ' ' + arch + ' 2>&1' }));
-  } catch (e) {
-    out.textContent = 'Error: ' + e;
-    btns.forEach(function (b) { b.disabled = false; });
-  }
-}
-
-document.getElementById('up').addEventListener('click', function () { run('up', 'arm64', 0); });
-document.getElementById('down').addEventListener('click', function () { run('down', 'arm64', 1); });
-document.getElementById('up6').addEventListener('click', function () { run('up', 'armv6', 2); });
-document.getElementById('down6').addEventListener('click', function () { run('down', 'armv6', 3); });
-
-// D-pad navigation for the TV remote (2x2 grid)
-document.addEventListener('keydown', function (e) {
-  var i = btns.indexOf(document.activeElement);
-  if (i < 0) return;
-  var n = i;
-  if (e.keyCode === 37 && i % 2 === 1) n = i - 1;
-  if (e.keyCode === 39 && i % 2 === 0) n = i + 1;
-  if (e.keyCode === 38 && i >= 2) n = i - 2;
-  if (e.keyCode === 40 && i < 2) n = i + 2;
-  if ([37, 38, 39, 40].indexOf(e.keyCode) >= 0) { btns[n].focus(); e.preventDefault(); }
-});
-btns[0].focus();
-</script>
-</body></html>
+var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ',st={},nets=[],f='all',busy=0,live={};
+function $(i){return document.getElementById(i)}
+function run(a,cb){if(!window.PalmServiceBridge){$('o').textContent='Only works on the TV.';return}
+var b=new PalmServiceBridge(),k=Math.random();live[k]=b;b.onservicecallback=function(m){delete live[k];var r=JSON.parse(m);cb((r.stdoutString||'')+(r.stderrString||''),r)};
+b.call('luna://org.webosbrew.hbchannel.service/exec',JSON.stringify({command:'sh '+P+a+' 2>&1'}))}
+function act(a){if(busy)return;busy=1;$('o').textContent='Working…';run(a,function(t,r){busy=0;$('o').textContent=t||r.errorText||'Done';load()})}
+function el(t,x,p,c){var e=document.createElement(t);e.textContent=x;if(c)e.className=c;if(p)p.appendChild(e);return e}
+function on(){return !!(st.management&&st.management.connected)}
+function draw(){var me=$('me');me.textContent='';el('h2',(st.fqdn||'This TV').split('.')[0],me);
+[['IPv4',(st.netbirdIp||'–').split('/')[0]],['IPv6',(st.netbirdIpv6||'–').split('/')[0]],['DNS name',st.fqdn||'–'],['Server',(st.management||{}).url||'–'],['Exit node',nets.filter(function(n){return n.sel}).map(function(n){return n.id}).join(', ')||'None'],['Version',st.daemonVersion||'–']].forEach(function(x){var d=el('div','',me,'kv');el('b',x[0],d);el('span',x[1],d)});
+$('tg').textContent=on()?'● Connected – turn off':'○ Disconnected – turn on';$('tg').className=on()?'g':'';
+var p=st.peers||{},d=$('d');$('count').textContent='Devices · '+(p.connected||0)+' of '+(p.total||0)+' connected';d.textContent='';
+if(f=='exit'){nets.forEach(function(n){var c=el('button',(n.sel?'✓ ':'')+n.id+(n.sel?' (in use)':''),d,'c');c.onclick=function(){if(!/^[\w.\- ]+$/.test(n.id))return;act((n.sel?'noexit':'exit')+" '"+n.id+"'")}});if(!nets.length)el('p','No exit nodes offered to this TV.',d);return}
+(p.details||[]).forEach(function(q){var up=q.status=='Connected';if(f=='online'&&!up)return;var c=el('div','',d,'c'+(up?'':' off'));c.tabIndex=0;var h=el('div','',c);el('span','● ',h,'dot');el('b',q.fqdn.split('.')[0],h);
+el('p',(q.netbirdIp||'').split('/')[0],c);el('small',up?(q.connectionType=='P2P'?'Direct':'Relayed'):q.status,c)})}
+function load(){run('status',function(t){try{st=JSON.parse(t.slice(t.indexOf('{')))}catch(e){st={};if(!$('o').textContent)$('o').textContent=t}
+run('nets',function(t){nets=[];t.split(/- ID: /).slice(1).forEach(function(s){if(/Network: .*(0\.0\.0\.0\/0|::\/0)/.test(s))nets.push({id:s.split('\n')[0].trim(),sel:/Status: Selected/.test(s)})});draw()})})}
+$('tg').onclick=function(){act(on()?'down':'up')};$('gear').onclick=function(){$('set').hidden=!$('set').hidden};
+$('up').onclick=function(){$('up').hidden=true;act('update')};$('rev').onclick=function(){act('revert')};
+$('reg').onclick=function(){var k=$('key').value.trim(),u=$('url').value.trim();if(!/^[A-Za-z0-9\-]+$/.test(k)||(u&&!/^https?:\/\/[\w.\-:\/]+$/.test(u))){$('o').textContent='Check the key and URL.';return}$('key').value='';act('register '+k+(u?' '+u:''))};
+var boot='off';function bt(){$('boot').textContent='Start on boot: '+boot}
+$('boot').onclick=function(){boot=boot=='on'?'off':'on';bt();run('boot '+boot,function(){})};
+[].forEach.call(document.querySelectorAll('[data-f]'),function(b){b.onclick=function(){f=b.dataset.f;[].forEach.call(document.querySelectorAll('[data-f]'),function(x){x.className=x==b?'on':''});draw()}});
+document.onkeydown=function(e){var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[e.keyCode];if(!v)return;var a=document.activeElement,r=a.getBoundingClientRect(),best,s=1e9;
+[].forEach.call(document.querySelectorAll('button,input,#d .c'),function(n){var q=n.getBoundingClientRect();if(n==a||!q.width)return;var x=q.left+q.width/2-r.left-r.width/2,y=q.top+q.height/2-r.top-r.height/2,m=x*v[0]+y*v[1];if(m<=1)return;var c=m+3*Math.abs(x*v[1]-y*v[0]);if(c<s){s=c;best=n}});if(best){best.focus();e.preventDefault()}};
+draw();bt();$('tg').focus();load();run('isboot',function(t){boot=t.trim()=='on'?'on':'off';bt()});
+run('latest',function(t){var v=t.trim();setTimeout(function(){if(/^[\d.]+$/.test(v)&&st.daemonVersion&&v!=st.daemonVersion){$('up').textContent='⤓ Update to '+v;$('up').hidden=false}},4000)});
+setInterval(function(){if(!busy&&!document.activeElement.closest('#d'))load()},15000);
+</script></body></html>

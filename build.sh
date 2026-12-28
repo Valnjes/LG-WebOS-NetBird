@@ -14,8 +14,5 @@ tar xzf tmp/armv6.tgz -C tmp/armv6 netbird
 cp tmp/arm64/netbird app/bin/netbird-arm64
 cp tmp/armv6/netbird app/bin/netbird-armv6
 chmod +x app/bin/*
-# keep appinfo.json version in sync
-sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$VER\"/" app/appinfo.json
-sed -i "s/NetBird v[0-9][0-9.]*/NetBird v$VER/" app/index.html
 ares-package --no-minify app -o out
 echo "Built IPK in ./out"
