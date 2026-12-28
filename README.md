@@ -11,7 +11,7 @@ The web UI (index.html) is only an info page; the client is started with `bin/st
 
 ## Build
     npm install -g @webos-tools/cli
-    ./build.sh            # or ./build.sh 0.85.2
+    ./build.sh            # or ./build.sh 0.86.1
 
 ## Install
     ares-setup-device
