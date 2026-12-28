@@ -5,13 +5,17 @@ DATA=/media/developer/netbird
 BOOT=/var/lib/webosbrew/init.d/netbird
 case "$(uname -m)" in aarch64|arm64) A=arm64;; *) A=armv6;; esac
 NB="$APP/netbird-$A"; [ -x "$DATA/update/netbird" ] && NB="$DATA/update/netbird"
-export NB_CONFIG="$DATA/config.json"
+export HOME="${HOME:-/home/root}" PATH="$PATH:/usr/sbin:/usr/bin:/sbin:/bin"
 [ -c /dev/net/tun ] || export NB_USE_NETSTACK_MODE=true
 mkdir -p "$DATA"
-daemon() { pidof netbird >/dev/null && return; nohup "$NB" service run --log-file "$DATA/netbird.log" >/dev/null 2>&1 & sleep 3; }
+daemon() { pidof netbird >/dev/null && return; NB_CONFIG="$DATA/config.json" nohup "$NB" service run --log-file "$DATA/netbird.log" >/dev/null 2>&1 & sleep 3; }
 stop() { for p in $(pidof netbird); do kill "$p"; done; sleep 2; }
 latest() { curl -fsSL https://api.github.com/repos/netbirdio/netbird/releases/latest | sed -n 's/.*"tag_name": *"v\([0-9.]*\)".*/\1/p' | head -1; }
 case "$1" in
+  bootrun) exec >"$DATA/boot.log" 2>&1; echo "boot start $(date)"
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 10; [ -x "$NB" ] || { echo "try $i: app not mounted yet"; continue; }
+      daemon; "$NB" up && { echo "connected on try $i"; exit 0; }; echo "try $i failed"; done ;;
+  bootlog) cat "$DATA/boot.log" 2>/dev/null || echo "No boot log: the startup script has not run." ;;
   status) "$NB" status --json ;;
   up) daemon; "$NB" up ;;
   down) "$NB" down ;;
@@ -30,6 +34,6 @@ case "$1" in
     stop; mkdir -p "$DATA/update"; mv netbird "$DATA/update/netbird"; cd /; rm -rf "$W"
     NB="$DATA/update/netbird"; daemon; "$NB" up; echo "Updated to $V" ;;
   revert) stop; rm -rf "$DATA/update"; NB="$APP/netbird-$A"; daemon; "$NB" up ;;
-  boot) if [ "$2" = on ]; then mkdir -p "${BOOT%/*}"; printf '#!/bin/sh\nsh %s/nb-ctl.sh up >/dev/null 2>&1 &\n' "$APP" > "$BOOT"; chmod +x "$BOOT"; else rm -f "$BOOT"; fi ;;
+  boot) if [ "$2" = on ]; then mkdir -p "${BOOT%/*}"; printf '#!/bin/sh\n(while [ ! -f %s/nb-ctl.sh ]; do sleep 5; done; sh %s/nb-ctl.sh bootrun) >/dev/null 2>&1 &\n' "$APP" "$APP" > "$BOOT"; chmod +x "$BOOT"; else rm -f "$BOOT"; fi ;;
   isboot) [ -x "$BOOT" ] && echo on || echo off ;;
 esac

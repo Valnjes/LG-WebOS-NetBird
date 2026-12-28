@@ -6,7 +6,7 @@ h1{font-size:1.8vw;margin:0 0 1.5vw;display:flex;gap:1vw;align-items:center}h1 i
 .kv{display:flex;margin-top:.7vw}.kv b{width:8vw;color:#999;font-weight:400}
 button,input{font:inherit;background:#262626;color:#eee;border:.2vw solid transparent;border-radius:.6vw;padding:.7vw 1.3vw;margin:0 .5vw .6vw 0}
 button:focus,input:focus{outline:0;border-color:#fff}.on{background:#eee;color:#111}.g{background:#2f9e44}
-.wide{width:100%}input{width:92%}
+#me{margin-bottom:1.2vw}.wide{width:100%}input{width:92%}
 #d{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;max-height:40vw;overflow:auto}#d .c{margin:0}#d .c:focus{outline:.2vw solid #fff}
 .off{opacity:.55}.dot{color:#40c057}.off .dot{color:#777}small{color:#999}pre{white-space:pre-wrap;word-break:break-all;color:#bbb}
 </style></head><body><div id="w"><div id="l">
@@ -14,7 +14,7 @@ button:focus,input:focus{outline:0;border-color:#fff}.on{background:#eee;color:#
 <div class="c"><div id="me"></div><button id="tg">…</button></div>
 <button id="up" class="wide on" hidden></button>
 <div id="set" class="c" hidden><input id="key" placeholder="Setup key"><input id="url" placeholder="Management URL (optional)">
-<button id="reg">Register</button><button id="boot">Start on boot</button><button id="rev">Use built-in version</button></div>
+<button id="reg">Register</button><button id="boot">Start on boot</button><button id="log">Show boot log</button><button id="rev">Use built-in version</button></div>
 <pre id="o"></pre></div>
 <div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="exit">Exit nodes</button></div><div id="d"></div></div></div>
 <script>
@@ -36,7 +36,7 @@ el('p',(q.netbirdIp||'').split('/')[0],c);el('small',up?(q.connectionType=='P2P'
 function load(){run('status',function(t){try{st=JSON.parse(t.slice(t.indexOf('{')))}catch(e){st={};if(!$('o').textContent)$('o').textContent=t}
 run('nets',function(t){nets=[];t.split(/- ID: /).slice(1).forEach(function(s){if(/Network: .*(0\.0\.0\.0\/0|::\/0)/.test(s))nets.push({id:s.split('\n')[0].trim(),sel:/Status: Selected/.test(s)})});draw()})})}
 $('tg').onclick=function(){act(on()?'down':'up')};$('gear').onclick=function(){$('set').hidden=!$('set').hidden};
-$('up').onclick=function(){$('up').hidden=true;act('update')};$('rev').onclick=function(){act('revert')};
+$('up').onclick=function(){$('up').hidden=true;act('update')};$('log').onclick=function(){run('bootlog',function(t){$('o').textContent=t})};$('rev').onclick=function(){act('revert')};
 $('reg').onclick=function(){var k=$('key').value.trim(),u=$('url').value.trim();if(!/^[A-Za-z0-9\-]+$/.test(k)||(u&&!/^https?:\/\/[\w.\-:\/]+$/.test(u))){$('o').textContent='Check the key and URL.';return}$('key').value='';act('register '+k+(u?' '+u:''))};
 var boot='off';function bt(){$('boot').textContent='Start on boot: '+boot}
 $('boot').onclick=function(){boot=boot=='on'?'off':'on';bt();run('boot '+boot,function(){})};

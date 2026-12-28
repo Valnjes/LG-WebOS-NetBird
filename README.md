@@ -1,7 +1,4 @@
 # NetBird for LG webOS (experimental)
-<img width="1365" height="872" alt="Clipboard_12-29-2026_01" src="https://github.com/user-attachments/assets/7960da62-cfff-4203-a5f1-28a0d5b3c4e9" />
-
-
 
 Wrapper app that carries the official NetBird Linux ARM client for rooted LG webOS TVs.
 The web UI (index.html) is only an info page; the client is started with `bin/start.sh` over SSH.
