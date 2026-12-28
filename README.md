@@ -4,9 +4,17 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 <img width="1365" height="872" alt="Clipboard_12-29-2026_01" src="https://github.com/user-attachments/assets/876bb674-ff31-404b-8d6e-d6272f1d5359" />
 
 
+## Features
+- Connect and disconnect from the TV remote
+- Device list with direct or relayed connections, and exit node selection
+- Register with a setup key (no SSH needed)
+- Start on boot (takes about 2 minutes)
+- Update button, and optional auto-update (experimental)
+
 ## Layout
 - `app/appinfo.json`  webOS app manifest (id `com.netbird.webos`)
-- `app/index.html`    info screen
+- `app/index.html`    manager screen
+- `app/bin/nb-ctl.sh` actions behind the buttons (status, update, start on boot)
 - `app/bin/start.sh`  picks the right binary, starts the daemon, runs `netbird up`
 - `build.sh`          downloads official NetBird binaries and builds the IPK
 
@@ -17,11 +25,12 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 ## Install
     ares-setup-device
     ares-install out/com.netbird.webos_<version>_all.ipk -d <device>
-    # on the TV (rooted), over SSH:
+Then open the app and register under the gear button, or over SSH:
+
     sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <SETUP_KEY> [management-url]
 
 ## Limits
-Needs a rooted TV.
+Needs a rooted TV with Homebrew Channel.
 
 Tested on:
 
