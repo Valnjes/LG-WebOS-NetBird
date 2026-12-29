@@ -42,5 +42,4 @@ relay servers are AGPL-3.0). If you redistribute the binaries, include NetBird's
 (they are in the release tarballs) and link to the source. NetBird is a trademark of its owners;
 this wrapper is unofficial.
 
-
-Built with help from Claude (Anthropic).
+## Built with help from Claude (Anthropic)

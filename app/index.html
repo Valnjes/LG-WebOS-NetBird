@@ -7,16 +7,16 @@ h1{font-size:1.8vw;margin:0 0 1.5vw;display:flex;gap:1vw;align-items:center}h1 i
 button,input{font:inherit;background:#262626;color:#eee;border:.2vw solid transparent;border-radius:.6vw;padding:.7vw 1.3vw;margin:0 .5vw .6vw 0}
 button:focus,input:focus{outline:0;border-color:#fff}.on{background:#eee;color:#111}.g{background:#2f9e44}
 #me{margin-bottom:1.2vw}.wide{width:100%}input{width:92%}
-#d{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;max-height:40vw;overflow:auto}#d .c{margin:0}#d .c:focus{outline:.2vw solid #fff}
-.off{opacity:.55}.dot{color:#40c057}.off .dot{color:#777}small{color:#999}pre{white-space:pre-wrap;word-break:break-all;color:#bbb}
+#d{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;max-height:21vw;overflow:auto}#d .c{margin:0}#d .c:focus{outline:.2vw solid #fff}
+.off{opacity:.55}.dot{color:#40c057}.off .dot{color:#777}small{color:#999}#o{height:19vw;overflow:auto;margin:1vw 0 0;font-size:.95vw}#o:empty{display:none}#o:focus{border-color:#fff}pre{white-space:pre-wrap;word-break:break-all;color:#bbb}
 </style></head><body><div id="w"><div id="l">
 <h1><img src="largeIcon.png">NetBird Manager<button id="gear">⚙</button></h1>
 <div class="c"><div id="me"></div><button id="tg">…</button></div>
 <button id="up" class="wide on" hidden></button>
 <div id="set" class="c" hidden><input id="key" placeholder="Setup key"><input id="url" placeholder="Management URL (optional)">
-<button id="reg">Register</button><button id="boot">Start on boot</button><button id="auto">Auto-update: off</button><button id="log">Show boot log</button><button id="rev">Use built-in version</button></div>
-<pre id="o"></pre></div>
-<div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="exit">Exit nodes</button></div><div id="d"></div></div></div>
+<button id="reg">Register</button><button id="boot">Start on boot</button><button id="auto">Auto-update: off</button><button id="log">Show boot log</button><button id="logs">Log files</button><button id="rev">Use built-in version</button></div>
+</div>
+<div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="exit">Exit nodes</button></div><div id="d"></div><pre id="o" class="c" tabindex="0"></pre></div></div>
 <script>
 var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ',st={},nets=[],f='all',busy=0,live={};
 function $(i){return document.getElementById(i)}
@@ -38,13 +38,15 @@ run('nets',function(t){nets=[];t.split(/- ID: /).slice(1).forEach(function(s){if
 $('tg').onclick=function(){act(on()?'down':'up')};$('gear').onclick=function(){$('set').hidden=!$('set').hidden};
 $('up').onclick=function(){$('up').hidden=true;act('update')};var au='off';function at(){$('auto').textContent='Auto-update: '+au}
 $('auto').onclick=function(){au=au=='on'?'off':'on';at();run('auto '+au,function(){})};run('isauto',function(t){au=t.trim()=='on'?'on':'off';at()});
-$('log').onclick=function(){run('bootlog',function(t){$('o').textContent=t})};$('rev').onclick=function(){au='off';at();act('revert')};
+$('log').onclick=function(){run('bootlog',show)};function show(t){var o=$('o');o.textContent=t;o.scrollTop=o.scrollHeight;o.focus()}
+$('logs').onclick=function(){run('logs',show)};$('rev').onclick=function(){au='off';at();act('revert')};
 $('reg').onclick=function(){var k=$('key').value.trim(),u=$('url').value.trim();if(!/^[A-Za-z0-9\-]+$/.test(k)||(u&&!/^https?:\/\/[\w.\-:\/]+$/.test(u))){$('o').textContent='Check the key and URL.';return}$('key').value='';act('register '+k+(u?' '+u:''))};
 var boot='off';function bt(){$('boot').textContent='Start on boot: '+boot}
 $('boot').onclick=function(){boot=boot=='on'?'off':'on';bt();run('boot '+boot,function(){})};
 [].forEach.call(document.querySelectorAll('[data-f]'),function(b){b.onclick=function(){f=b.dataset.f;[].forEach.call(document.querySelectorAll('[data-f]'),function(x){x.className=x==b?'on':''});draw()}});
-document.onkeydown=function(e){var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[e.keyCode];if(!v)return;var a=document.activeElement,r=a.getBoundingClientRect(),best,s=1e9;
-[].forEach.call(document.querySelectorAll('button,input,#d .c'),function(n){var q=n.getBoundingClientRect();if(n==a||!q.width)return;var x=q.left+q.width/2-r.left-r.width/2,y=q.top+q.height/2-r.top-r.height/2,m=x*v[0]+y*v[1];if(m<=1)return;var c=m+3*Math.abs(x*v[1]-y*v[0]);if(c<s){s=c;best=n}});if(best){best.focus();e.preventDefault()}};
+document.onkeydown=function(e){var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[e.keyCode];if(!v)return;var a=document.activeElement;if(a.id=='o'&&v[1]&&(v[1]<0?a.scrollTop>0:a.scrollTop+a.clientHeight<a.scrollHeight-2)){a.scrollTop+=v[1]*a.clientHeight*.6;e.preventDefault();return}
+var r=a.getBoundingClientRect(),best,s=1e9;
+[].forEach.call(document.querySelectorAll('button,input,#d .c,#o'),function(n){var q=n.getBoundingClientRect();if(n==a||!q.width)return;var x=q.left+q.width/2-r.left-r.width/2,y=q.top+q.height/2-r.top-r.height/2,m=x*v[0]+y*v[1];if(m<=1)return;var c=m+3*Math.abs(x*v[1]-y*v[0]);if(c<s){s=c;best=n}});if(best){best.focus();e.preventDefault()}};
 draw();bt();$('tg').focus();load();run('isboot',function(t){boot=t.trim()=='on'?'on':'off';bt()});
 run('latest',function(t){var v=t.trim();setTimeout(function(){if(/^[\d.]+$/.test(v)&&st.daemonVersion&&v!=st.daemonVersion){$('up').textContent='⤓ Update to '+v;$('up').hidden=false}},4000)});
 setInterval(function(){if(!busy&&!document.activeElement.closest('#d'))load()},15000);

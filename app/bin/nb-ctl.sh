@@ -25,6 +25,8 @@ case "$1" in
         echo "$(date) $C -> $V"; sh "$APP/nb-ctl.sh" update; fi >>"$DATA/update.log" 2>&1
       sleep 21600; done; rm -f $P ;;
   current) "$NB" version ;;
+  logs) for f in boot.log update.log netbird.log; do echo "===== $f ====="
+      if [ -f "$DATA/$f" ]; then tail -n 40 "$DATA/$f" | sed 's/[0-9A-Fa-f]\{8\}-[0-9A-Fa-f-]\{27\}/[hidden]/g'; else echo "(none yet)"; fi; echo; done ;;
   status) "$NB" status --json ;;
   up) daemon; "$NB" up ;;
   down) "$NB" down ;;
