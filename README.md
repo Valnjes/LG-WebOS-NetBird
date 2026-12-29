@@ -10,6 +10,28 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 - Register with a setup key (no SSH needed)
 - Start on boot (takes about 2 minutes)
 - Update button, and optional auto-update (experimental)
+- Log viewer on screen
+
+## Changelog
+
+### 1.1.1
+- Messages and logs now appear in a scrollable box on the right
+- New "Log files" button for the boot, update and NetBird logs
+
+### 1.1.0
+- Optional auto-update of the NetBird client (experimental, off by default)
+- Restores the previous client if a new one cannot connect
+
+### 1.0.1
+- Start on boot waits and retries until the TV is ready
+- New boot log
+
+### 1.0.0
+- New NetBird Manager screen: status, on/off switch, device list and exit nodes
+- Setup key registration, start on boot and update button
+
+### 0.86.1
+- Updated the NetBird client to 0.86.1
 
 ## Layout
 - `app/appinfo.json`  webOS app manifest (id `com.netbird.webos`)
@@ -20,7 +42,7 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 
 ## Build
     npm install -g @webos-tools/cli
-    ./build.sh            # or ./build.sh 0.86.1
+    ./build.sh            # or ./build.sh 0.86.1 (sets the NetBird client version)
 
 ## Install
     ares-setup-device
