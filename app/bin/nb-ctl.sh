@@ -14,8 +14,17 @@ latest() { curl -fsSL https://api.github.com/repos/netbirdio/netbird/releases/la
 case "$1" in
   bootrun) exec >"$DATA/boot.log" 2>&1; echo "boot start $(date)"
     for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 10; [ -x "$NB" ] || { echo "try $i: app not mounted yet"; continue; }
-      daemon; "$NB" up && { echo "connected on try $i"; exit 0; }; echo "try $i failed"; done ;;
+      daemon; "$NB" up && { echo "connected on try $i"; sh "$APP/nb-ctl.sh" autoloop >/dev/null 2>&1 & exit 0; }; echo "try $i failed"; done ;;
   bootlog) cat "$DATA/boot.log" 2>/dev/null || echo "No boot log: the startup script has not run." ;;
+  auto) if [ "$2" = on ]; then touch "$DATA/auto"; rm -f "$DATA/bad"; sh "$APP/nb-ctl.sh" autoloop >/dev/null 2>&1 & else rm -f "$DATA/auto"; fi ;;
+  isauto) [ -f "$DATA/auto" ] && echo on || echo off ;;
+  autoloop) P=/tmp/netbird-auto.pid; [ -f $P ] && kill -0 "$(cat $P)" 2>/dev/null && exit 0; echo $$ > $P
+    while [ -f "$DATA/auto" ]; do
+      V=$(latest); C=$("$APP/nb-ctl.sh" current)
+      if [ -n "$V" ] && [ "$V" != "$C" ] && [ "$V" != "$(cat "$DATA/bad" 2>/dev/null)" ] && "$NB" status >/dev/null 2>&1; then
+        echo "$(date) $C -> $V"; sh "$APP/nb-ctl.sh" update; fi >>"$DATA/update.log" 2>&1
+      sleep 21600; done; rm -f $P ;;
+  current) "$NB" version ;;
   status) "$NB" status --json ;;
   up) daemon; "$NB" up ;;
   down) "$NB" down ;;
@@ -31,9 +40,12 @@ case "$1" in
     curl -fsSL -o "$T" "$U/$T" && curl -fsSL -o sums "$U/netbird_${V}_checksums.txt" || { echo "Download failed"; exit 1; }
     grep " $T\$" sums | sha256sum -c - >/dev/null || { echo "Checksum wrong, nothing changed"; exit 1; }
     tar xzf "$T" netbird && ./netbird version >/dev/null || { echo "New client does not run, nothing changed"; exit 1; }
-    stop; mkdir -p "$DATA/update"; mv netbird "$DATA/update/netbird"; cd /; rm -rf "$W"
-    NB="$DATA/update/netbird"; daemon; "$NB" up; echo "Updated to $V" ;;
-  revert) stop; rm -rf "$DATA/update"; NB="$APP/netbird-$A"; daemon; "$NB" up ;;
+    stop; mkdir -p "$DATA/update"; rm -f "$DATA/previous"; [ -x "$DATA/update/netbird" ] && cp "$DATA/update/netbird" "$DATA/previous"; OLD="$NB"; mv netbird "$DATA/update/netbird"; cd /; rm -rf "$W"
+    NB="$DATA/update/netbird"; daemon
+    if "$NB" up; then echo "Updated to $V"; else stop
+      if [ -x "$DATA/previous" ]; then cp "$DATA/previous" "$DATA/update/netbird"; NB="$DATA/update/netbird"; else rm -rf "$DATA/update"; NB="$OLD"; fi
+      daemon; "$NB" up; echo "$V could not connect, previous client restored"; echo "$V" > "$DATA/bad"; exit 1; fi ;;
+  revert) rm -f "$DATA/auto"; stop; rm -rf "$DATA/update"; NB="$APP/netbird-$A"; daemon; "$NB" up ;;
   boot) if [ "$2" = on ]; then mkdir -p "${BOOT%/*}"; printf '#!/bin/sh\n(while [ ! -f %s/nb-ctl.sh ]; do sleep 5; done; sh %s/nb-ctl.sh bootrun) >/dev/null 2>&1 &\n' "$APP" "$APP" > "$BOOT"; chmod +x "$BOOT"; else rm -f "$BOOT"; fi ;;
   isboot) [ -x "$BOOT" ] && echo on || echo off ;;
 esac
