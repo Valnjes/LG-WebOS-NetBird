@@ -41,3 +41,6 @@ NetBird: https://github.com/netbirdio/netbird (client code is BSD-3-Clause; the 
 relay servers are AGPL-3.0). If you redistribute the binaries, include NetBird's license files
 (they are in the release tarballs) and link to the source. NetBird is a trademark of its owners;
 this wrapper is unofficial.
+
+
+Built with help from Claude (Anthropic).
