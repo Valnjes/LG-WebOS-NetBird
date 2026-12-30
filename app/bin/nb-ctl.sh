@@ -1,5 +1,5 @@
 #!/bin/sh
-# Usage: nb-ctl.sh status|up|down|register KEY [URL]|nets|exit ID|noexit|latest|update|revert|boot on|off|isboot
+# Usage: nb-ctl.sh status|up|down|register KEY [URL]|nets|exit ID|noexit|latest|update|revert|boot on|off|isboot|setup-start|setup-stop|setup-url|setup-status
 APP=/media/developer/apps/usr/palm/applications/com.netbird.webos/bin
 DATA=/media/developer/netbird
 BOOT=/var/lib/webosbrew/init.d/netbird
@@ -50,4 +50,78 @@ case "$1" in
   revert) rm -f "$DATA/auto"; stop; rm -rf "$DATA/update"; NB="$APP/netbird-$A"; daemon; "$NB" up ;;
   boot) if [ "$2" = on ]; then mkdir -p "${BOOT%/*}"; printf '#!/bin/sh\n(while [ ! -f %s/nb-ctl.sh ]; do sleep 5; done; sh %s/nb-ctl.sh bootrun) >/dev/null 2>&1 &\n' "$APP" "$APP" > "$BOOT"; chmod +x "$BOOT"; else rm -f "$BOOT"; fi ;;
   isboot) [ -x "$BOOT" ] && echo on || echo off ;;
+  # --- Phone QR setup (local HTTP form) ---
+  setup-stop)
+    # kill by pid file
+    if [ -f "$DATA/setup.pid" ]; then
+      kill "$(cat "$DATA/setup.pid")" 2>/dev/null
+      sleep 1
+      kill -9 "$(cat "$DATA/setup.pid")" 2>/dev/null
+      rm -f "$DATA/setup.pid"
+    fi
+    # kill any leftover setup-server.py
+    for p in $(ps 2>/dev/null | grep '[s]etup-server.py' | awk '{print $1}'); do
+      kill "$p" 2>/dev/null; kill -9 "$p" 2>/dev/null
+    done
+    # free known ports (fuser/lsof if available)
+    for port in 8765 8766 8767 8768 8769; do
+      if command -v fuser >/dev/null 2>&1; then
+        fuser -k "${port}/tcp" >/dev/null 2>&1
+      elif command -v lsof >/dev/null 2>&1; then
+        pid=$(lsof -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null)
+        [ -n "$pid" ] && kill $pid 2>/dev/null
+      fi
+    done
+    sleep 1
+    rm -f "$DATA/setup-url" "$DATA/setup-status.json"
+    echo stopped
+    ;;
+  setup-ip)
+    IP=""
+    IP=$(ip -4 route get 1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')
+    [ -z "$IP" ] && IP=$(ip -4 addr show 2>/dev/null | awk '/inet / && $2 !~ /^127\./ {gsub(/\/.*/,"",$2); print $2; exit}')
+    [ -z "$IP" ] && IP=$(ifconfig 2>/dev/null | awk '/inet addr:/{print $2}' | sed 's/addr://' | grep -v '^127\.' | head -1)
+    [ -z "$IP" ] && IP=$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2; exit}')
+    echo "${IP:-}"
+    ;;
+  setup-start)
+    sh "$APP/nb-ctl.sh" setup-stop >/dev/null 2>&1
+    IP=$(sh "$APP/nb-ctl.sh" setup-ip)
+    if [ -z "$IP" ]; then echo "NO_IP"; exit 1; fi
+    PY=""
+    for c in python3 python; do command -v "$c" >/dev/null 2>&1 && PY=$c && break; done
+    if [ -z "$PY" ]; then echo "NO_PYTHON"; exit 1; fi
+    mkdir -p "$DATA"
+    # try a few ports in case one is stuck
+    STARTED=""
+    for PORT in 8765 8766 8767 8768 8769; do
+      export NB_SETUP_PORT=$PORT NB_APP=$APP NB_DATA=$DATA
+      echo '{"ok":true,"phase":"waiting"}' > "$DATA/setup-status.json"
+      : > "$DATA/setup-server.log"
+      nohup "$PY" "$APP/setup-server.py" >"$DATA/setup-server.log" 2>&1 &
+      echo $! > "$DATA/setup.pid"
+      sleep 1
+      if kill -0 "$(cat "$DATA/setup.pid")" 2>/dev/null; then
+        # confirm it is not about to die from bind error
+        sleep 1
+        if kill -0 "$(cat "$DATA/setup.pid")" 2>/dev/null && ! grep -q "Address already in use" "$DATA/setup-server.log" 2>/dev/null; then
+          STARTED=1
+          break
+        fi
+        kill "$(cat "$DATA/setup.pid")" 2>/dev/null
+        kill -9 "$(cat "$DATA/setup.pid")" 2>/dev/null
+        rm -f "$DATA/setup.pid"
+      fi
+    done
+    if [ -z "$STARTED" ]; then
+      echo "START_FAILED"
+      cat "$DATA/setup-server.log" 2>/dev/null
+      exit 1
+    fi
+    URL="http://$IP:$PORT/"
+    echo "$URL" > "$DATA/setup-url"
+    echo "$URL"
+    ;;
+  setup-url) cat "$DATA/setup-url" 2>/dev/null || echo "" ;;
+  setup-status) cat "$DATA/setup-status.json" 2>/dev/null || echo '{"ok":true,"phase":"idle"}' ;;
 esac

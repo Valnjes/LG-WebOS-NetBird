@@ -23,12 +23,18 @@ button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{borde
 }
 #set-backdrop.show{display:block}
 #gear.on{background:#eee;color:#111}
+#qrbox{text-align:center;margin-top:.8vw}
+#qrbox img{width:14vw;height:14vw;background:#fff;border-radius:.5vw;padding:.4vw}
+#qrbox .url{font-size:.85vw;color:#9cf;word-break:break-all;margin-top:.5vw}
+#qrbox .hint{font-size:.85vw;color:#999;margin-top:.4vw}
+#qrbox .err{color:#f88}
 </style></head><body>
 <div id="set-backdrop"></div>
 <div id="set" hidden>
   <input id="key" placeholder="Setup key" readonly>
   <input id="url" placeholder="Management URL (optional)" readonly>
   <div id="actions">
+    <button id="phone">Setup via phone (QR)</button>
     <button id="reg">Register</button>
     <button id="boot">Start on boot</button>
     <button id="auto">Auto-update: off</button>
@@ -36,6 +42,7 @@ button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{borde
     <button id="logs">Log files</button>
     <button id="rev">Use built-in version</button>
   </div>
+  <div id="qrbox" hidden></div>
 </div>
 <div id="w"><div id="l">
 <h1><img src="largeIcon.png">NetBird Manager<button id="gear">⚙</button></h1>
@@ -95,6 +102,60 @@ $('set-backdrop').onclick=function(){closeSet()};
   closeSet=function(){_c();if(pushed){pushed=false;try{history.back()}catch(e){}}};
   window.addEventListener('popstate',function(){if(!$('set').hidden){_c();pushed=false}});
 })();
+
+$('phone').onclick=function(){
+  var box=$('qrbox');
+  if(!box.hidden && box.dataset.live==='1'){
+    run('setup-stop',function(){});
+    box.hidden=true;box.dataset.live='';box.innerHTML='';
+    if(window._qrPoll){clearInterval(window._qrPoll);window._qrPoll=null}
+    return;
+  }
+  box.hidden=false;box.innerHTML='<div class="hint">Starting…</div>';
+  run('setup-start',function(t){
+    t=(t||'').trim();
+    if(!t||t==='NO_IP'||t==='NO_PYTHON'||t==='START_FAILED'||t.indexOf('http')!==0){
+      var msg='Could not start phone setup.';
+      if(t==='NO_IP')msg='Could not detect TV IP address.';
+      if(t==='NO_PYTHON')msg='Python is required on the TV for phone setup.';
+      if(t==='START_FAILED')msg='Could not start the local setup server.';
+      box.innerHTML='<div class="err">'+msg+'</div><div class="hint">'+(t||'')+'</div>';
+      return;
+    }
+    var url=t.split('\\n')[0].trim();
+    var q='https://api.qrserver.com/v1/create-qr-code/?size=300x300&ecc=M&margin=8&data='+encodeURIComponent(url);
+    box.dataset.live='1';
+    box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Scan with your phone (same Wi‑Fi). Tap the button again to stop.</div>';
+    if(window._qrPoll)clearInterval(window._qrPoll);
+    window._qrPoll=setInterval(function(){
+      run('setup-status',function(s){
+        try{
+          var j=JSON.parse(s);
+          if(j.phase==='done'){
+            box.innerHTML='<div class="hint" style="color:#6c6">Registered from phone. You can close this.</div>';
+            box.dataset.live='';
+            clearInterval(window._qrPoll);window._qrPoll=null;
+            run('setup-stop',function(){});
+            setTimeout(load,800);
+          }else if(j.phase==='failed'){
+            box.innerHTML='<div class="err">Phone setup failed</div><div class="hint">'+(j.msg||'')+'</div>';
+          }else if(j.phase==='registering'){
+            box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Registering on TV…</div>';
+          }
+        }catch(e){}
+      });
+    },2000);
+  });
+};
+/* stop setup server when settings close */
+var _closeSetPhone=closeSet;
+closeSet=function(){
+  if(window._qrPoll){clearInterval(window._qrPoll);window._qrPoll=null}
+  var box=$('qrbox');if(box){box.hidden=true;box.dataset.live='';box.innerHTML=''}
+  run('setup-stop',function(){});
+  _closeSetPhone();
+};
+
 ['key','url'].forEach(function(id){
   var x=$(id);
   function unlock(){
