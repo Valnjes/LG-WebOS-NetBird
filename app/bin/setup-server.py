@@ -1,8 +1,16 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
 """Minimal LAN setup-key form for NetBird Manager on webOS."""
-import os, sys, json, subprocess, urllib.parse
-from http.server import HTTPServer, BaseHTTPRequestHandler
+import os, sys, json, subprocess, threading, hmac
+try:  # Python 3
+    from urllib.parse import parse_qs, urlparse
+    from http.server import HTTPServer, BaseHTTPRequestHandler
+except ImportError:  # Python 2 (older webOS)
+    from urlparse import parse_qs, urlparse
+    from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
 
+TOKEN = os.environ.get("NB_SETUP_TOKEN", "")
+LIFETIME = int(os.environ.get("NB_SETUP_TTL", "300"))
 PORT = int(os.environ.get("NB_SETUP_PORT", "8765"))
 APP = os.environ.get("NB_APP", "/media/developer/apps/usr/palm/applications/com.netbird.webos/bin")
 DATA = os.environ.get("NB_DATA", "/media/developer/netbird")
@@ -25,9 +33,9 @@ button:active{opacity:.85}
 .ok{background:#1a3a22;border:1px solid #2f9e44;padding:16px;border-radius:10px}
 .err{background:#3a1a1a;border:1px solid #c44;padding:16px;border-radius:10px}
 </style></head><body>
-<h1>NetBird · TV setup</h1>
+<h1>NetBird &middot; TV setup</h1>
 <p>Enter your setup key. This page is served by your TV on the local network.</p>
-<form method="POST" action="/register">
+<form method="POST" action="/register?t=__TOKEN__">
 <input name="key" placeholder="Setup key" required autocomplete="off" autocapitalize="off" spellcheck="false">
 <input name="url" placeholder="Management URL (optional)">
 <button type="submit">Register on TV</button>
@@ -49,7 +57,8 @@ ERR = """<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" 
 
 def write_status(obj):
     try:
-        os.makedirs(DATA, exist_ok=True)
+        if not os.path.isdir(DATA):
+            os.makedirs(DATA)
         with open(STATUS_FILE, "w") as f:
             json.dump(obj, f)
     except Exception:
@@ -59,29 +68,32 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def allowed(self):
+        q = parse_qs(urlparse(self.path).query)
+        t = (q.get("t") or [""])[0]
+        if TOKEN and hmac.compare_digest(t.encode(), TOKEN.encode()):
+            return True
+        self.send_error(403, "Scan the QR code on the TV again")
+        return False
+
     def do_GET(self):
-        if self.path.startswith("/status"):
-            body = b'{"ok":true}'
-            try:
-                with open(STATUS_FILE, "rb") as f:
-                    body = f.read()
-            except Exception:
-                pass
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.end_headers()
-            self.wfile.write(body)
+        if not self.allowed():
             return
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
-        self.wfile.write(FORM.encode("utf-8"))
+        self.wfile.write(FORM.replace("__TOKEN__", TOKEN).encode("utf-8"))
+
+    timeout = 20
 
     def do_POST(self):
-        n = int(self.headers.get("Content-Length", 0))
+        if not self.allowed():
+            return
+        n = min(max(int(self.headers.get("Content-Length") or 0), 0), 4096)
         raw = self.rfile.read(n).decode("utf-8", "replace")
-        qs = urllib.parse.parse_qs(raw)
+        qs = parse_qs(raw)
         key = (qs.get("key") or [""])[0].strip()
         url = (qs.get("url") or [""])[0].strip()
         if not key or not all(c.isalnum() or c in "-_" for c in key):
@@ -103,8 +115,11 @@ class H(BaseHTTPRequestHandler):
         if url:
             cmd.append(url)
         try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-            out = (r.stdout or "") + (r.stderr or "")
+            r = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            killer = threading.Timer(120, r.kill)
+            killer.start()
+            out = r.communicate()[0].decode("utf-8", "replace")
+            killer.cancel()
             if r.returncode == 0:
                 write_status({"ok": True, "phase": "done", "msg": out[-500:]})
                 body = OK
@@ -126,10 +141,18 @@ class ReuseHTTPServer(HTTPServer):
     allow_reuse_address = True
 
 def main():
-    os.makedirs(DATA, exist_ok=True)
+    if not os.path.isdir(DATA):
+        os.makedirs(DATA)
     write_status({"ok": True, "phase": "waiting"})
     httpd = ReuseHTTPServer(("0.0.0.0", PORT), H)
-    print("listening on %s" % PORT, flush=True)
+    def expire():
+        write_status({"ok": False, "phase": "expired"})
+        os._exit(0)
+    t = threading.Timer(LIFETIME, expire)
+    t.daemon = True
+    t.start()
+    print("listening on %s" % PORT)
+    sys.stdout.flush()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

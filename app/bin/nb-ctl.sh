@@ -63,16 +63,6 @@ case "$1" in
     for p in $(ps 2>/dev/null | grep '[s]etup-server.py' | awk '{print $1}'); do
       kill "$p" 2>/dev/null; kill -9 "$p" 2>/dev/null
     done
-    # free known ports (fuser/lsof if available)
-    for port in 8765 8766 8767 8768 8769; do
-      if command -v fuser >/dev/null 2>&1; then
-        fuser -k "${port}/tcp" >/dev/null 2>&1
-      elif command -v lsof >/dev/null 2>&1; then
-        pid=$(lsof -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null)
-        [ -n "$pid" ] && kill $pid 2>/dev/null
-      fi
-    done
-    sleep 1
     rm -f "$DATA/setup-url" "$DATA/setup-status.json"
     echo stopped
     ;;
@@ -92,6 +82,8 @@ case "$1" in
     for c in python3 python; do command -v "$c" >/dev/null 2>&1 && PY=$c && break; done
     if [ -z "$PY" ]; then echo "NO_PYTHON"; exit 1; fi
     mkdir -p "$DATA"
+    export NB_SETUP_TOKEN=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    [ ${#NB_SETUP_TOKEN} = 32 ] || { echo START_FAILED; exit 1; }
     # try a few ports in case one is stuck
     STARTED=""
     for PORT in 8765 8766 8767 8768 8769; do
@@ -118,7 +110,7 @@ case "$1" in
       cat "$DATA/setup-server.log" 2>/dev/null
       exit 1
     fi
-    URL="http://$IP:$PORT/"
+    URL="http://$IP:$PORT/?t=$NB_SETUP_TOKEN"
     echo "$URL" > "$DATA/setup-url"
     echo "$URL"
     ;;

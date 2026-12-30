@@ -1,15 +1,15 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>NetBird</title><style>
 body{margin:0;padding:2.5vw 5vw;background:#121212;color:#eee;font:1.15vw sans-serif}
-#w{display:flex;gap:3vw}#l{width:28vw;flex-shrink:0}#r{flex:1;min-width:0}
-h1{font-size:1.8vw;margin:0 0 1.5vw;display:flex;gap:1vw;align-items:center}h1 img{width:3vw;border-radius:.5vw}
+#w{display:flex}#l{width:28vw;flex-shrink:0;margin-right:3vw}#r{flex:1;min-width:0}
+h1{font-size:1.8vw;margin:0 0 1.5vw;display:flex;align-items:center}h1 button{margin:0 0 0 1vw}h1 img{margin-right:1vw;width:3vw;border-radius:.5vw}
 .c{background:#1c1c1c;border:1px solid #2e2e2e;border-radius:.7vw;padding:1.3vw;margin-bottom:1vw}
 .kv{display:flex;margin-top:.7vw}.kv b{width:8vw;color:#999;font-weight:400}
 button,input{font:inherit;background:#262626;color:#eee;border:.2vw solid transparent;border-radius:.6vw;padding:.7vw 1.3vw;margin:0 .5vw .6vw 0}
 button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{border-color:#fff;background:#333}.on{background:#eee;color:#111}.g{background:#2f9e44}
 #me{margin-bottom:1.2vw}.wide{width:100%}input{width:100%;box-sizing:border-box}
-#d{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;max-height:21vw;overflow:auto}#d .c{margin:0;border:.2vw solid transparent}#d .c:focus{outline:0;border-color:#fff;box-shadow:0 0 0 .15vw #fff}
+#d{display:flex;flex-wrap:wrap;align-content:flex-start;max-height:21vw;overflow:auto}#d .c{box-sizing:border-box;width:31.5%;margin:0 1.5% 1vw 0;border:.2vw solid transparent}#d .c:focus{outline:0;border-color:#fff;box-shadow:0 0 0 .15vw #fff}
 .off{opacity:.55}.dot{color:#40c057}.off .dot{color:#777}small{color:#999}#o{height:19vw;overflow:auto;margin:1vw 0 0;font-size:.95vw}#o:empty{display:none}#o:focus{border-color:#fff}pre{white-space:pre-wrap;word-break:break-all;color:#bbb}
-#actions{display:flex;flex-direction:column;gap:.5vw;margin-top:.8vw;width:100%}#actions button{margin:0;width:100%;text-align:center;box-sizing:border-box}
+#actions{display:flex;flex-direction:column;margin-top:.8vw;width:100%}#actions button{margin:0 0 .5vw;flex-shrink:0;width:100%;text-align:center;box-sizing:border-box}
 /* Centered settings panel */
 #set{
   position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -19,7 +19,7 @@ button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{borde
 }
 #set input{margin-bottom:.5vw;width:100%;box-sizing:border-box}
 #set-backdrop{
-  display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;
+  display:none;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);z-index:15;
 }
 #set-backdrop.show{display:block}
 #gear.on{background:#eee;color:#111}
@@ -45,11 +45,12 @@ button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{borde
   <div id="qrbox" hidden></div>
 </div>
 <div id="w"><div id="l">
-<h1><img src="largeIcon.png">NetBird Manager<button id="gear">⚙</button></h1>
+<h1><img src="largeIcon.png">NetBird Manager<button id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" style="display:block"><circle cx="12" cy="12" r="7" stroke-width="3"/><circle cx="12" cy="12" r="10" stroke-width="3" stroke-dasharray="3.9 3.95"/></svg></button></h1>
 <div class="c"><div id="me"></div><button id="tg">…</button></div>
 <button id="up" class="wide on" hidden></button>
 </div>
 <div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="clients" class="on">Clients</button><button data-f="exit">Exit nodes</button></div><div id="d"></div><pre id="o" class="c" tabindex="0"></pre></div></div>
+<script src="qrcode.js"></script>
 <script>
 var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ',st={},nets=[],f='clients',busy=0,live={};
 function $(i){return document.getElementById(i)}
@@ -123,7 +124,7 @@ $('phone').onclick=function(){
       return;
     }
     var url=t.split('\\n')[0].trim();
-    var q='https://api.qrserver.com/v1/create-qr-code/?size=300x300&ecc=M&margin=8&data='+encodeURIComponent(url);
+    var code=qrcode(0,'M');code.addData(url);code.make();var q=code.createDataURL(8,32);
     box.dataset.live='1';
     box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Scan with your phone (same Wi‑Fi). Tap the button again to stop.</div>';
     if(window._qrPoll)clearInterval(window._qrPoll);
@@ -137,6 +138,9 @@ $('phone').onclick=function(){
             clearInterval(window._qrPoll);window._qrPoll=null;
             run('setup-stop',function(){});
             setTimeout(load,800);
+          }else if(j.phase==='expired'){
+            box.innerHTML='<div class="hint">Code expired. Tap the button to try again.</div>';box.dataset.live='';
+            clearInterval(window._qrPoll);window._qrPoll=null;run('setup-stop',function(){});
           }else if(j.phase==='failed'){
             box.innerHTML='<div class="err">Phone setup failed</div><div class="hint">'+(j.msg||'')+'</div>';
           }else if(j.phase==='registering'){
@@ -156,6 +160,7 @@ closeSet=function(){
   _closeSetPhone();
 };
 
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!$('set').hidden)closeSet()});
 ['key','url'].forEach(function(id){
   var x=$(id);
   function unlock(){

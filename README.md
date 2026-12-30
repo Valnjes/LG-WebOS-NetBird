@@ -17,6 +17,15 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.2.0
+- Fixed spacing, device cards and the settings icon on older TVs (webOS 4)
+- Phone setup now also works with Python 2
+
+### 1.1.9
+- Phone setup needs a one-time code (part of the QR code) and stops after 5 minutes
+- The QR code is now made on the TV, without an outside service
+- Phone setup no longer closes other programs using its ports
+
 ### 1.1.8
 - Phone QR setup: free stuck ports and try alternate ports if 8765 is busy
 
@@ -110,6 +119,7 @@ sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <S
 | TV | Model | webOS | Notes |
 |----|--------|--------|--------|
 | LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.79 | Author |
+| LG SM8600 | 49SM8600PLA | webOS 4.1, FW 05.50.00 | Author |
 
 ## Licenses
 
