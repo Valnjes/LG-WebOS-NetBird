@@ -6,8 +6,6 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 <img width="3618" height="1634" alt="image" src="https://github.com/user-attachments/assets/0ff7afff-8209-461f-8383-7245286d533c" />
 
 
-
-
 ## Features
 - Connect and disconnect from the TV remote
 - Device list with direct or relayed connections, and exit node selection
@@ -17,6 +15,15 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 - Log viewer on screen
 
 ## Changelog
+
+### 1.1.6
+- Combined All/Online filters into a single Clients button
+
+### 1.1.5
+- Remote BACK button closes the advanced settings popup
+
+### 1.1.4
+- Advanced settings (gear) now open as a centered panel in the middle of the screen
 
 ### 1.1.3
 - Fixed device list: "All" now shows offline peers as well (when the client reports them)

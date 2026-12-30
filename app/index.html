@@ -1,25 +1,50 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>NetBird</title><style>
 body{margin:0;padding:2.5vw 5vw;background:#121212;color:#eee;font:1.15vw sans-serif}
-#w{display:flex;gap:3vw}#l{width:30vw}#r{flex:1}
+#w{display:flex;gap:3vw}#l{width:28vw;flex-shrink:0}#r{flex:1;min-width:0}
 h1{font-size:1.8vw;margin:0 0 1.5vw;display:flex;gap:1vw;align-items:center}h1 img{width:3vw;border-radius:.5vw}
 .c{background:#1c1c1c;border:1px solid #2e2e2e;border-radius:.7vw;padding:1.3vw;margin-bottom:1vw}
 .kv{display:flex;margin-top:.7vw}.kv b{width:8vw;color:#999;font-weight:400}
 button,input{font:inherit;background:#262626;color:#eee;border:.2vw solid transparent;border-radius:.6vw;padding:.7vw 1.3vw;margin:0 .5vw .6vw 0}
 button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{border-color:#fff;background:#333}.on{background:#eee;color:#111}.g{background:#2f9e44}
-#me{margin-bottom:1.2vw}.wide{width:100%}input{width:92%}
+#me{margin-bottom:1.2vw}.wide{width:100%}input{width:100%;box-sizing:border-box}
 #d{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;max-height:21vw;overflow:auto}#d .c{margin:0;border:.2vw solid transparent}#d .c:focus{outline:0;border-color:#fff;box-shadow:0 0 0 .15vw #fff}
 .off{opacity:.55}.dot{color:#40c057}.off .dot{color:#777}small{color:#999}#o{height:19vw;overflow:auto;margin:1vw 0 0;font-size:.95vw}#o:empty{display:none}#o:focus{border-color:#fff}pre{white-space:pre-wrap;word-break:break-all;color:#bbb}
-#actions{display:flex;flex-direction:column;gap:.5vw;margin-top:.8vw;width:100%}#actions button{margin:0;width:100%;text-align:center}
-</style></head><body><div id="w"><div id="l">
+#actions{display:flex;flex-direction:column;gap:.5vw;margin-top:.8vw;width:100%}#actions button{margin:0;width:100%;text-align:center;box-sizing:border-box}
+/* Centered settings panel */
+#set{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:32vw;max-width:90vw;z-index:20;
+  background:#1c1c1c;border:1px solid #3a3a3a;border-radius:1vw;
+  padding:1.5vw;box-shadow:0 1vw 3vw rgba(0,0,0,.6);
+}
+#set input{margin-bottom:.5vw;width:100%;box-sizing:border-box}
+#set-backdrop{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;
+}
+#set-backdrop.show{display:block}
+#gear.on{background:#eee;color:#111}
+</style></head><body>
+<div id="set-backdrop"></div>
+<div id="set" hidden>
+  <input id="key" placeholder="Setup key" readonly>
+  <input id="url" placeholder="Management URL (optional)" readonly>
+  <div id="actions">
+    <button id="reg">Register</button>
+    <button id="boot">Start on boot</button>
+    <button id="auto">Auto-update: off</button>
+    <button id="log">Show boot log</button>
+    <button id="logs">Log files</button>
+    <button id="rev">Use built-in version</button>
+  </div>
+</div>
+<div id="w"><div id="l">
 <h1><img src="largeIcon.png">NetBird Manager<button id="gear">⚙</button></h1>
 <div class="c"><div id="me"></div><button id="tg">…</button></div>
 <button id="up" class="wide on" hidden></button>
-<div id="set" class="c" hidden><input id="key" placeholder="Setup key" readonly><input id="url" placeholder="Management URL (optional)" readonly>
-<div id="actions"><button id="reg">Register</button><button id="boot">Start on boot</button><button id="auto">Auto-update: off</button><button id="log">Show boot log</button><button id="logs">Log files</button><button id="rev">Use built-in version</button></div></div>
 </div>
-<div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="exit">Exit nodes</button></div><div id="d"></div><pre id="o" class="c" tabindex="0"></pre></div></div>
+<div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="clients" class="on">Clients</button><button data-f="exit">Exit nodes</button></div><div id="d"></div><pre id="o" class="c" tabindex="0"></pre></div></div>
 <script>
-var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ',st={},nets=[],f='all',busy=0,live={};
+var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ',st={},nets=[],f='clients',busy=0,live={};
 function $(i){return document.getElementById(i)}
 function run(a,cb){if(!window.PalmServiceBridge){$('o').textContent='Only works on the TV.';return}
 var b=new PalmServiceBridge(),k=Math.random();live[k]=b;b.onservicecallback=function(m){delete live[k];var r=JSON.parse(m);cb((r.stdoutString||'')+(r.stderrString||''),r)};
@@ -40,7 +65,7 @@ $('count').textContent='Devices · '+connected+' of '+total+' connected';
 list.forEach(function(q){
   var stt=q.status||q.connectionStatus||'Unknown';
   var up=/^connected$/i.test(stt);
-  if(f=='online'&&!up)return;
+  
   var c=el('div','',d,'c'+(up?'':' off'));c.tabIndex=0;
   var h=el('div','',c);el('span','● ',h,'dot');
   var name=(q.fqdn||q.hostname||q.name||'?').split('.')[0];
@@ -51,7 +76,25 @@ list.forEach(function(q){
 })}
 function load(){run('status',function(t){try{st=JSON.parse(t.slice(t.indexOf('{')))}catch(e){st={};if(!$('o').textContent)$('o').textContent=t}
 run('nets',function(t){nets=[];t.split(/- ID: /).slice(1).forEach(function(s){if(/Network: .*(0\.0\.0\.0\/0|::\/0)/.test(s))nets.push({id:s.split('\n')[0].trim(),sel:/Status: Selected/.test(s)})});draw()})})}
-$('tg').onclick=function(){act(on()?'down':'up')};$('gear').onclick=function(){$('set').hidden=!$('set').hidden};
+$('tg').onclick=function(){act(on()?'down':'up')};function closeSet(){
+  $('set').hidden=true;$('set-backdrop').className='';$('gear').className='';
+}
+function openSet(){
+  $('set').hidden=false;$('set-backdrop').className='show';$('gear').className='on';
+  setTimeout(function(){$('key').focus()},50);
+}
+$('gear').onclick=function(){
+  if($('set').hidden)openSet();else closeSet();
+};
+$('set-backdrop').onclick=function(){closeSet()};
+/* Capture remote Back via history while panel is open */
+(function(){
+  var pushed=false;
+  var _o=openSet,_c=closeSet;
+  openSet=function(){_o();if(!pushed){try{history.pushState({nbset:1},'')}catch(e){}pushed=true}};
+  closeSet=function(){_c();if(pushed){pushed=false;try{history.back()}catch(e){}}};
+  window.addEventListener('popstate',function(){if(!$('set').hidden){_c();pushed=false}});
+})();
 ['key','url'].forEach(function(id){
   var x=$(id);
   function unlock(){
@@ -93,7 +136,11 @@ $('reg').onclick=function(){var k=$('key').value.trim(),u=$('url').value.trim();
 var boot='off';function bt(){$('boot').textContent='Start on boot: '+boot}
 $('boot').onclick=function(){boot=boot=='on'?'off':'on';bt();run('boot '+boot,function(){})};
 [].forEach.call(document.querySelectorAll('[data-f]'),function(b){b.onclick=function(){f=b.dataset.f;[].forEach.call(document.querySelectorAll('[data-f]'),function(x){x.className=x==b?'on':''});draw()}});
-document.onkeydown=function(e){var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[e.keyCode];if(!v)return;var a=document.activeElement;if(a.id=='o'&&v[1]&&(v[1]<0?a.scrollTop>0:a.scrollTop+a.clientHeight<a.scrollHeight-2)){a.scrollTop+=v[1]*a.clientHeight*.6;e.preventDefault();return}
+document.onkeydown=function(e){
+var k=e.keyCode||e.which;
+/* webOS Back = 461, Escape = 27 */
+if((k===461||k===27)&&!$('set').hidden){closeSet();e.preventDefault();e.stopPropagation();return}
+var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[k];if(!v)return;var a=document.activeElement;if(a.id=='o'&&v[1]&&(v[1]<0?a.scrollTop>0:a.scrollTop+a.clientHeight<a.scrollHeight-2)){a.scrollTop+=v[1]*a.clientHeight*.6;e.preventDefault();return}
 var r=a.getBoundingClientRect(),best,s=1e9;
 [].forEach.call(document.querySelectorAll('button,input,#d .c,#o'),function(n){var q=n.getBoundingClientRect();if(n==a||!q.width)return;var x=q.left+q.width/2-r.left-r.width/2,y=q.top+q.height/2-r.top-r.height/2,m=x*v[0]+y*v[1];if(m<=1)return;var c=m+3*Math.abs(x*v[1]-y*v[0]);if(c<s){s=c;best=n}});if(best){best.focus();e.preventDefault()}};
 draw();bt();$('tg').focus();load();run('isboot',function(t){boot=t.trim()=='on'?'on':'off';bt()});
