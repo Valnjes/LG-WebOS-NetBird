@@ -14,6 +14,11 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.1.2
+- Action buttons (Register, Start on boot, etc.) stacked vertically for easier remote navigation
+- Setup key and Management URL fields only open the on-screen keyboard when OK is pressed
+- Quality of life improvements and bug fixes
+
 ### 1.1.1
 - Messages and logs now appear in a scrollable box on the right
 - New "Log files" button for the boot, update and NetBird logs
@@ -64,4 +69,4 @@ relay servers are AGPL-3.0). If you redistribute the binaries, include NetBird's
 (they are in the release tarballs) and link to the source. NetBird is a trademark of its owners;
 this wrapper is unofficial.
 
-## Built with help from Claude (Anthropic)
+## Built with help from Claude (Anthropic) and Grok (xAI)
