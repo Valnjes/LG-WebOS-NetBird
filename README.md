@@ -10,7 +10,7 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Connect and disconnect from the TV remote
 - Device list with direct or relayed connections, and exit-node selection
 - Register with a setup key (no SSH needed)
-- **Setup via phone:** scan a QR code and enter the setup key in your phone browser (same Wi‑Fi; requires Python 3 on the TV)
+- **Setup via phone:** scan a QR code and enter the setup key in your phone browser (same Wi‑Fi; requires Python 2 or 3 on the TV)
 - Start on boot (can take about 2 minutes)
 - Manual update button and optional auto-update (experimental)
 - On-screen log viewer
@@ -31,7 +31,7 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ### 1.1.7
 - Setup via phone: scan a QR code and enter the setup key in your phone browser (same Wi‑Fi)
-- Requires Python 3 on the TV (often available via Entware / Homebrew tooling)
+- Required Python 3 on the TV at that time (often available via Entware / Homebrew tooling)
 
 ### 1.1.6
 - Combined All / Online filters into a single **Clients** button
@@ -79,6 +79,7 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 | `app/index.html` | Manager UI |
 | `app/bin/nb-ctl.sh` | Actions behind the buttons (status, register, update, boot, phone setup, …) |
 | `app/bin/start.sh` | Installs the binary, starts the daemon, runs `netbird up` |
+| `app/qrcode.js` | QR code generator ([qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT) |
 | `app/bin/setup-server.py` | Local HTTP form for phone QR setup |
 | `build.sh` | Downloads official NetBird binaries and builds the IPK |
 
@@ -88,6 +89,8 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 npm install -g @webos-tools/cli
 ./build.sh              # or: ./build.sh 0.86.1  (NetBird client version)
 ```
+
+The package is written to `out/`. The app version comes from `app/appinfo.json`.
 
 ## Install
 
@@ -107,12 +110,21 @@ sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <S
 1. TV and phone must be on the **same Wi‑Fi**.
 2. Open the gear panel → **Setup via phone (QR)**.
 3. Scan the QR code, enter your setup key on the phone, submit.
-4. **Python 3** must be available on the TV (`python3` or `python` in `PATH`).
+4. **Python 2 or 3** must be available on the TV (`python3` or `python` in `PATH`).
+
+The code in the QR link works while phone setup is running, for up to 5 minutes. The page uses plain HTTP, so use it only on a network you trust.
+
+## Good to know
+
+- Start on boot and auto-update are off until you turn them on.
+- Logs are on screen under **Log files**, and on the TV in `/media/developer/netbird/`. Check them for private details before sharing.
+- Updating or registering briefly disconnects NetBird, so keep local network access to the TV.
+- Before uninstalling, turn **Start on boot** and **Auto-update** off. Settings stay in `/media/developer/netbird/`.
 
 ## Requirements
 
 - Rooted LG webOS TV with Homebrew Channel
-- Python 3 on the TV (only required for phone QR setup)
+- Python 2 or 3 on the TV (only required for phone QR setup)
 
 ## Tested on
 
@@ -122,6 +134,9 @@ sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <S
 | LG SM8600 | 49SM8600PLA | webOS 4.1, FW 05.50.00 | Author |
 
 ## Licenses
+
+- This wrapper: GPL-3.0, see [LICENSE](LICENSE).
+- NetBird: see [LICENSE.NETBIRD](LICENSE.NETBIRD).
 
 NetBird: https://github.com/netbirdio/netbird  
 
