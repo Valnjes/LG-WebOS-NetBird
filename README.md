@@ -118,7 +118,7 @@ sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <S
 
 | TV | Model | webOS | Notes |
 |----|--------|--------|--------|
-| LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.79 | Author |
+| LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.72 | Author |
 | LG SM8600 | 49SM8600PLA | webOS 4.1, FW 05.50.00 | Author |
 
 ## Licenses
