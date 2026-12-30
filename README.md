@@ -1,43 +1,51 @@
 # NetBird Manager Client for LG webOS
 
-Manager app that carries the official NetBird Linux ARM client for rooted LG webOS TVs.
+Manager app that bundles the official NetBird Linux ARM client for rooted LG webOS TVs.
 
 <img width="3576" height="1264" alt="image" src="https://github.com/user-attachments/assets/b98adfd9-b56a-48ad-bc44-6efb33e4bfaf" />
 <img width="3618" height="1634" alt="image" src="https://github.com/user-attachments/assets/0ff7afff-8209-461f-8383-7245286d533c" />
 
-
 ## Features
+
 - Connect and disconnect from the TV remote
-- Device list with direct or relayed connections, and exit node selection
+- Device list with direct or relayed connections, and exit-node selection
 - Register with a setup key (no SSH needed)
-- Start on boot (takes about 2 minutes)
-- Update button, and optional auto-update (experimental)
-- Log viewer on screen
+- **Setup via phone:** scan a QR code and enter the setup key in your phone browser (same Wi‑Fi; requires Python 3 on the TV)
+- Start on boot (can take about 2 minutes)
+- Manual update button and optional auto-update (experimental)
+- On-screen log viewer
 
 ## Changelog
 
+### 1.1.8
+- Phone QR setup: free stuck ports and try alternate ports if 8765 is busy
+
+### 1.1.7
+- Setup via phone: scan a QR code and enter the setup key in your phone browser (same Wi‑Fi)
+- Requires Python 3 on the TV (often available via Entware / Homebrew tooling)
+
 ### 1.1.6
-- Combined All/Online filters into a single Clients button
+- Combined All / Online filters into a single **Clients** button
 
 ### 1.1.5
-- Remote BACK button closes the advanced settings popup
+- Remote **BACK** button closes the advanced settings popup
 
 ### 1.1.4
-- Advanced settings (gear) now open as a centered panel in the middle of the screen
+- Advanced settings (gear) open as a centered panel in the middle of the screen
 
 ### 1.1.3
-- Fixed device list: "All" now shows offline peers as well (when the client reports them)
+- Fixed device list so offline peers can appear when the client reports them
 - Fixed broken focus frame around device cards
 - More robust parsing of NetBird status JSON (old and new field names)
 
 ### 1.1.2
 - Action buttons (Register, Start on boot, etc.) stacked vertically for easier remote navigation
 - Setup key and Management URL fields only open the on-screen keyboard when OK is pressed
-- Quality of life improvements and bug fixes
+- Quality-of-life improvements and bug fixes
 
 ### 1.1.1
-- Messages and logs now appear in a scrollable box on the right
-- New "Log files" button for the boot, update and NetBird logs
+- Messages and logs appear in a scrollable box on the right
+- New **Log files** button for boot, update, and NetBird logs
 
 ### 1.1.0
 - Optional auto-update of the NetBird client (experimental, off by default)
@@ -48,41 +56,67 @@ Manager app that carries the official NetBird Linux ARM client for rooted LG web
 - New boot log
 
 ### 1.0.0
-- New NetBird Manager screen: status, on/off switch, device list and exit nodes
-- Setup key registration, start on boot and update button
+- New NetBird Manager screen: status, on/off switch, device list, and exit nodes
+- Setup key registration, start on boot, and update button
 
 ### 0.86.1
 - Updated the NetBird client to 0.86.1
 
 ## Layout
-- `app/appinfo.json`  webOS app manifest (id `com.netbird.webos`)
-- `app/index.html`    manager screen
-- `app/bin/nb-ctl.sh` actions behind the buttons (status, update, start on boot)
-- `app/bin/start.sh`  picks the right binary, starts the daemon, runs `netbird up`
-- `build.sh`          downloads official NetBird binaries and builds the IPK
+
+| Path | Purpose |
+|------|---------|
+| `app/appinfo.json` | webOS app manifest (`com.netbird.webos`) |
+| `app/index.html` | Manager UI |
+| `app/bin/nb-ctl.sh` | Actions behind the buttons (status, register, update, boot, phone setup, …) |
+| `app/bin/start.sh` | Installs the binary, starts the daemon, runs `netbird up` |
+| `app/bin/setup-server.py` | Local HTTP form for phone QR setup |
+| `build.sh` | Downloads official NetBird binaries and builds the IPK |
 
 ## Build
-    npm install -g @webos-tools/cli
-    ./build.sh            # or ./build.sh 0.86.1 (sets the NetBird client version)
+
+```bash
+npm install -g @webos-tools/cli
+./build.sh              # or: ./build.sh 0.86.1  (NetBird client version)
+```
 
 ## Install
-    ares-setup-device
-    ares-install out/com.netbird.webos_<version>_all.ipk -d <device>
-Then open the app and register under the gear button, or over SSH:
 
-    sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <SETUP_KEY> [management-url]
+```bash
+ares-setup-device
+ares-install out/com.netbird.webos_<version>_all.ipk -d <device>
+```
 
-## Limits
-Needs a rooted TV with Homebrew Channel.
+Then open the app and register under the gear button (on-screen, or via **Setup via phone**), or over SSH:
 
-Tested on:
+```bash
+sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <SETUP_KEY> [management-url]
+```
 
-LG B4 WebOS 11.2.0 (26) FW 43.22.79
+### Phone QR setup
+
+1. TV and phone must be on the **same Wi‑Fi**.
+2. Open the gear panel → **Setup via phone (QR)**.
+3. Scan the QR code, enter your setup key on the phone, submit.
+4. **Python 3** must be available on the TV (`python3` or `python` in `PATH`).
+
+## Requirements
+
+- Rooted LG webOS TV with Homebrew Channel
+- Python 3 on the TV (only required for phone QR setup)
+
+## Tested on
+
+| TV | Model | webOS | Notes |
+|----|--------|--------|--------|
+| LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.79 | Author |
 
 ## Licenses
-NetBird: https://github.com/netbirdio/netbird (client code is BSD-3-Clause; the management, signal and
-relay servers are AGPL-3.0). If you redistribute the binaries, include NetBird's license files
-(they are in the release tarballs) and link to the source. NetBird is a trademark of its owners;
-this wrapper is unofficial.
 
-## Built with help from Claude (Anthropic) and Grok (xAI)
+NetBird: https://github.com/netbirdio/netbird  
+
+Client code is BSD-3-Clause; the management, signal, and relay servers are AGPL-3.0. If you redistribute the binaries, include NetBird’s license files (they are in the release tarballs) and link to the source. NetBird is a trademark of its owners; this wrapper is unofficial.
+
+## Credits
+
+Built with help from Claude (Anthropic) and Grok (xAI).
