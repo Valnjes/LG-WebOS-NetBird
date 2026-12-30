@@ -1,7 +1,8 @@
 # NetBird Manager Client for LG webOS
 
 Manager app that carries the official NetBird Linux ARM client for rooted LG webOS TVs.
-<img width="3628" height="2114" alt="new" src="https://github.com/user-attachments/assets/cb9575ca-fa4f-4dd9-af51-9eebc11a86f2" />
+<img width="3574" height="1240" alt="image" src="https://github.com/user-attachments/assets/8f9990b6-0321-4105-b39e-6a9255eccd64" />
+
 
 
 ## Features
