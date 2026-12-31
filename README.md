@@ -14,8 +14,31 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Start on boot (can take about 2 minutes)
 - Manual update button and optional auto-update (experimental)
 - On-screen log viewer
+- Device details (press OK on a device)
+- Pop-up notice for new NetBird Manager releases (with Start on boot on, or after opening the app)
 
 ## Changelog
+
+### 1.2.6
+- The "connected" notice now arrives within about 1 to 2 minutes of connecting
+
+### 1.2.5
+- Log files start over at 10 MB or after 30 days (checked every 10 minutes)
+
+### 1.2.4
+- Fixed: Back on the reboot question no longer leaves the screen stuck
+
+### 1.2.3
+- The "connected" notice waits until the screen is on
+- Boot log shows start and connection times
+
+### 1.2.2
+- Notice on the TV when NetBird connects
+- Red **TV Reboot** button in the advanced settings, with a confirmation
+
+### 1.2.1
+- Pop-up notice on the TV when a new NetBird Manager is released
+- Press OK on a device to see its details
 
 ### 1.2.0
 - Fixed spacing, device cards and the settings icon on older TVs (webOS 4)

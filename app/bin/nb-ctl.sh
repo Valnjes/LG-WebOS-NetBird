@@ -8,13 +8,37 @@ NB="$APP/netbird-$A"; [ -x "$DATA/update/netbird" ] && NB="$DATA/update/netbird"
 export HOME="${HOME:-/home/root}" PATH="$PATH:/usr/sbin:/usr/bin:/sbin:/bin"
 [ -c /dev/net/tun ] || export NB_USE_NETSTACK_MODE=true
 mkdir -p "$DATA"
-daemon() { pidof netbird >/dev/null && return; NB_CONFIG="$DATA/config.json" nohup "$NB" service run --log-file "$DATA/netbird.log" >/dev/null 2>&1 & sleep 3; }
+# every log: start over at 10 MB or after 30 days, whichever comes first
+trim() { T=$(date +%s); rm -f "$DATA"/netbird-*.log "$DATA"/netbird-*.log.gz
+  for F in netbird.log update.log boot.log setup-server.log; do L="$DATA/$F"; [ -f "$L" ] || continue
+    [ -f "$L.since" ] || echo "$T" > "$L.since"
+    if [ "$(wc -c < "$L")" -ge 10485760 ] || [ $((T - $(cat "$L.since"))) -ge 2592000 ]; then : > "$L"; echo "$T" > "$L.since"; fi; done; }
+daemon() { pidof netbird >/dev/null && return; trim; NB_LOG_DISABLE_ROTATION=true NB_CONFIG="$DATA/config.json" nohup "$NB" service run --log-file "$DATA/netbird.log" >/dev/null 2>&1 & sleep 3; }
 stop() { for p in $(pidof netbird); do kill "$p"; done; sleep 2; }
 latest() { curl -fsSL https://api.github.com/repos/netbirdio/netbird/releases/latest | sed -n 's/.*"tag_name": *"v\([0-9.]*\)".*/\1/p' | head -1; }
+# Notice on the TV when a newer NetBird Manager is released
+newer() { echo "$1 $2" | awk '{split($1,a,".");split($2,b,".");for(i=1;i<=3;i++){if(a[i]+0>b[i]+0)exit 0;if(a[i]+0<b[i]+0)exit 1}exit 1}'; }
+toast() { luna-send -n 1 luna://com.webos.notification/createToast "{\"sourceId\":\"com.netbird.webos\",\"message\":\"$1\"}" 2>&1; }
+now() { echo "$(date '+%H:%M:%S') (TV up $(cut -d. -f1 /proc/uptime)s)"; }
+# wait for the screen to be on, at most about 1 minute, then send anyway
+announce() { i=0
+  while [ $i -lt 12 ]; do S=$(luna-send -n 1 luna://com.webos.service.tvpower/power/getPowerState '{}' 2>/dev/null | tr -d ' ')
+    case "$S" in *'"state":"Active"'*) break;; esac; i=$((i+1)); sleep 5; done
+  echo "$(now) screen check: $S"
+  sleep 20; echo "$(now) pop-up sent: $(toast "NetBird is connected")"; }
+notice() { toast "NetBird Manager $1 has been released"; }
+appcheck() { V=$(curl -fsSL https://api.github.com/repos/Valnjes/LG-WebOS-NetBird/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9.]*\)".*/\1/p' | head -1)
+  C=$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "${APP%/bin}/appinfo.json")
+  [ -n "$V" ] && [ -n "$C" ] && newer "$V" "$C" && [ "$V" != "$(cat /tmp/netbird-noticed 2>/dev/null)" ] && notice "$V" >/dev/null && echo "$V" > /tmp/netbird-noticed; }
 case "$1" in
-  bootrun) exec >"$DATA/boot.log" 2>&1; echo "boot start $(date)"
-    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 10; [ -x "$NB" ] || { echo "try $i: app not mounted yet"; continue; }
-      daemon; "$NB" up && { echo "connected on try $i"; sh "$APP/nb-ctl.sh" autoloop >/dev/null 2>&1 & exit 0; }; echo "try $i failed"; done ;;
+  watch) P=/tmp/netbird-watch.pid; [ -f $P ] && kill -0 "$(cat $P)" 2>/dev/null && exit 0; echo $$ > $P
+    trim; sleep 180; n=0; while [ -f "$APP/nb-ctl.sh" ]; do trim; [ $((n % 6)) = 0 ] && appcheck; n=$((n+1)); sleep 600; done; rm -f $P ;;
+  testnotice) notice "(test)" ;;
+  testconnected) announce ;;
+  bootrun) exec >"$DATA/boot.log" 2>&1; echo "boot start $(date) (TV up $(cut -d. -f1 /proc/uptime)s)"
+    sh "$APP/nb-ctl.sh" watch >/dev/null 2>&1 &
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 10; [ -x "$NB" ] || { echo "$(now) try $i: app not mounted yet"; continue; }
+      daemon; "$NB" up && { echo "connected on try $i"; echo "connected at $(now)"; announce & sh "$APP/nb-ctl.sh" autoloop >/dev/null 2>&1 & exit 0; }; echo "$(now) try $i failed"; done ;;
   bootlog) cat "$DATA/boot.log" 2>/dev/null || echo "No boot log: the startup script has not run." ;;
   auto) if [ "$2" = on ]; then touch "$DATA/auto"; rm -f "$DATA/bad"; sh "$APP/nb-ctl.sh" autoloop >/dev/null 2>&1 & else rm -f "$DATA/auto"; fi ;;
   isauto) [ -f "$DATA/auto" ] && echo on || echo off ;;
@@ -28,7 +52,8 @@ case "$1" in
   logs) for f in boot.log update.log netbird.log; do echo "===== $f ====="
       if [ -f "$DATA/$f" ]; then tail -n 40 "$DATA/$f" | sed 's/[0-9A-Fa-f]\{8\}-[0-9A-Fa-f-]\{27\}/[hidden]/g'; else echo "(none yet)"; fi; echo; done ;;
   status) "$NB" status --json ;;
-  up) daemon; "$NB" up ;;
+  up) daemon; "$NB" up && toast "NetBird is connected" >/dev/null ;;
+  reboot) sync; reboot ;;
   down) "$NB" down ;;
   register) daemon; "$NB" down >/dev/null 2>&1
     if [ -n "$3" ]; then "$NB" up --setup-key "$2" --management-url "$3"; else "$NB" up --setup-key "$2"; fi ;;

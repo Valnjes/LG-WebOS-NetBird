@@ -28,6 +28,8 @@ button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{borde
 #qrbox .url{font-size:.85vw;color:#9cf;word-break:break-all;margin-top:.5vw}
 #qrbox .hint{font-size:.85vw;color:#999;margin-top:.4vw}
 #qrbox .err{color:#f88}
+#reboot{background:#c92a2a}#set{max-height:88vh;overflow:auto}
+#ask{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.75);z-index:40;text-align:center;padding-top:20vw;font-size:2vw}#ask[hidden]{display:none}#yes{background:#c92a2a;margin-top:1.5vw}
 </style></head><body>
 <div id="set-backdrop"></div>
 <div id="set" hidden>
@@ -40,7 +42,7 @@ button:focus,input:focus{outline:0;border-color:#fff}#key:focus,#url:focus{borde
     <button id="auto">Auto-update: off</button>
     <button id="log">Show boot log</button>
     <button id="logs">Log files</button>
-    <button id="rev">Use built-in version</button>
+    <button id="rev">Use built-in version</button><button id="reboot">TV Reboot</button>
   </div>
   <div id="qrbox" hidden></div>
 </div>
@@ -81,11 +83,12 @@ list.forEach(function(q){
   el('p',(q.netbirdIp||q.ip||'').toString().split('/')[0],c);
   var ctype=q.connectionType||q.connType||'';
   el('small',up?(ctype==='P2P'||ctype==='Direct'?'Direct':(ctype||'Relayed')):stt,c);
+  c.onclick=function(){show(info(q,name));$('o').scrollTop=0};c.onkeydown=function(e){if(e.keyCode==13)c.onclick()};
 })}
 function load(){run('status',function(t){try{st=JSON.parse(t.slice(t.indexOf('{')))}catch(e){st={};if(!$('o').textContent)$('o').textContent=t}
 run('nets',function(t){nets=[];t.split(/- ID: /).slice(1).forEach(function(s){if(/Network: .*(0\.0\.0\.0\/0|::\/0)/.test(s))nets.push({id:s.split('\n')[0].trim(),sel:/Status: Selected/.test(s)})});draw()})})}
 $('tg').onclick=function(){act(on()?'down':'up')};function closeSet(){
-  $('set').hidden=true;$('set-backdrop').className='';$('gear').className='';
+  $('set').hidden=true;$('set-backdrop').className='';$('gear').className='';$('gear').focus();
 }
 function openSet(){
   $('set').hidden=false;$('set-backdrop').className='show';$('gear').className='on';
@@ -101,7 +104,7 @@ $('set-backdrop').onclick=function(){closeSet()};
   var _o=openSet,_c=closeSet;
   openSet=function(){_o();if(!pushed){try{history.pushState({nbset:1},'')}catch(e){}pushed=true}};
   closeSet=function(){_c();if(pushed){pushed=false;try{history.back()}catch(e){}}};
-  window.addEventListener('popstate',function(){if(!$('set').hidden){_c();pushed=false}});
+  window.addEventListener('popstate',function(){if(window.askBack&&window.askBack())return;if(!$('set').hidden){_c();pushed=false}});
 })();
 
 $('phone').onclick=function(){
@@ -194,6 +197,16 @@ document.addEventListener('visibilitychange',function(){if(document.hidden&&!$('
 });
 
 
+function info(q,name){var L=[name];
+function add(k,v){if(v&&!/^(-|0001-)/.test(v))L.push(k+': '+v)}
+function when(t){return /^0001-/.test(t||'')||!t?'':new Date(t).toLocaleString()}
+add('DNS name',q.fqdn);add('IPv4',(q.netbirdIp||'').split('/')[0]);add('IPv6',(q.netbirdIpv6||'').split('/')[0]);
+add('Status',q.status);add('Since',when(q.lastStatusUpdate));add('Connection',q.connectionType==='P2P'?'Direct':q.connectionType);
+if(q.latency>0)add('Latency',(q.latency/1e6).toFixed(1)+' ms');add('Relay',q.relayAddress);
+add('Last handshake',when(q.lastWireguardHandshake));
+if(q.transferReceived||q.transferSent)add('Received / sent',((q.transferReceived||0)/1048576).toFixed(1)+' MB / '+((q.transferSent||0)/1048576).toFixed(1)+' MB');
+if(q.networks&&q.networks.length)add('Networks',q.networks.join(', '));
+return L.join('\n')}
 $('up').onclick=function(){$('up').hidden=true;act('update')};var au='off';function at(){$('auto').textContent='Auto-update: '+au}
 $('auto').onclick=function(){au=au=='on'?'off':'on';at();run('auto '+au,function(){})};run('isauto',function(t){au=t.trim()=='on'?'on':'off';at()});
 $('log').onclick=function(){run('bootlog',show)};function show(t){var o=$('o');o.textContent=t;o.scrollTop=o.scrollHeight;o.focus()}
@@ -209,7 +222,21 @@ if((k===461||k===27)&&!$('set').hidden){closeSet();e.preventDefault();e.stopProp
 var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[k];if(!v)return;var a=document.activeElement;if(a.id=='o'&&v[1]&&(v[1]<0?a.scrollTop>0:a.scrollTop+a.clientHeight<a.scrollHeight-2)){a.scrollTop+=v[1]*a.clientHeight*.6;e.preventDefault();return}
 var r=a.getBoundingClientRect(),best,s=1e9;
 [].forEach.call(document.querySelectorAll('button,input,#d .c,#o'),function(n){var q=n.getBoundingClientRect();if(n==a||!q.width)return;var x=q.left+q.width/2-r.left-r.width/2,y=q.top+q.height/2-r.top-r.height/2,m=x*v[0]+y*v[1];if(m<=1)return;var c=m+3*Math.abs(x*v[1]-y*v[0]);if(c<s){s=c;best=n}});if(best){best.focus();e.preventDefault()}};
+run('watch >/dev/null 2>&1 &',function(){});
 draw();bt();$('tg').focus();load();run('isboot',function(t){boot=t.trim()=='on'?'on':'off';bt()});
 run('latest',function(t){var v=t.trim();setTimeout(function(){if(/^[\d.]+$/.test(v)&&st.daemonVersion&&v!=st.daemonVersion){$('up').textContent='⤓ Update to '+v;$('up').hidden=false}},4000)});
 setInterval(function(){if(!busy&&!document.activeElement.closest('#d'))load()},15000);
+</script><div id="ask" hidden><div>Are you sure?</div><button id="yes">OK = reboot the TV</button><div style="color:#999;font-size:1.1vw">BACK = cancel</div></div>
+<script>
+(function(){var ask=document.getElementById('ask'),yes=document.getElementById('yes'),btn=document.getElementById('reboot'),opened=0,pushed=false,skip=false;
+function hide(){ask.hidden=true;btn.focus()}
+function close(){hide();if(pushed){pushed=false;skip=true;try{history.back()}catch(e){skip=false}}}
+/* Back can arrive as a history step instead of a key: close only the question */
+window.askBack=function(){if(skip){skip=false;return true}if(ask.hidden)return false;pushed=false;hide();return true};
+btn.onclick=function(){ask.hidden=false;opened=Date.now();yes.focus();try{history.pushState({nbask:1},'');pushed=true}catch(e){}};
+yes.onclick=function(e){e.stopPropagation();if(Date.now()-opened<600)return;ask.hidden=true;show('Rebooting the TV\u2026');run('reboot',show)};
+ask.onclick=close;
+window.addEventListener('keydown',function(e){if(ask.hidden)return;e.stopPropagation();
+if(e.keyCode===461||e.keyCode===27){e.preventDefault();close()}else if(e.keyCode!==13||e.repeat)e.preventDefault()},true);
+})();
 </script></body></html>
