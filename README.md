@@ -19,6 +19,9 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.2.7
+- Minor tweaks
+
 ### 1.2.6
 - The "connected" notice now arrives within about 1 to 2 minutes of connecting
 
