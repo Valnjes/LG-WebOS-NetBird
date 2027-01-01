@@ -142,7 +142,7 @@ $('phone').onclick=function(){
     var url=t.split('\\n')[0].trim();
     var code=qrcode(0,'M');code.addData(url);code.make();var q=code.createDataURL(8,32);
     box.dataset.live='1';
-    box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Scan with your phone (same Wi‑Fi). Tap the button again to stop.</div>';
+    box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Scan with your phone (same Wi-Fi). Tap the button again to stop.</div>';
     if(window._qrPoll)clearInterval(window._qrPoll);
     window._qrPoll=setInterval(function(){
       run('setup-status',function(s){

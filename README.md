@@ -18,6 +18,13 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.3.2
+- Fixed a missing character in "Wi-Fi"
+- The phone button now says "Register TV"
+
+### 1.3.1
+- Fixed phone setup on webOS 4 (its Python lacks some modules)
+
 ### 1.3.0
 - New icon
 - New design matching TV Shield, in orange

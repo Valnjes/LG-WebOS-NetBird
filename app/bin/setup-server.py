@@ -1,13 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """Minimal LAN setup-key form for NetBird Manager on webOS."""
-import os, sys, json, subprocess, threading, hmac
-try:  # Python 3
-    from urllib.parse import parse_qs, urlparse
-    from http.server import HTTPServer, BaseHTTPRequestHandler
-except ImportError:  # Python 2 (older webOS)
-    from urlparse import parse_qs, urlparse
-    from BaseHTTPServer import HTTPServer, BaseHTTPRequestHandler
+import os, sys, json, signal, socket
+# webOS 4 ships a cut-down Python: keep imports to the bare minimum
 
 TOKEN = os.environ.get("NB_SETUP_TOKEN", "")
 LIFETIME = int(os.environ.get("NB_SETUP_TTL", "300"))
@@ -38,7 +33,7 @@ button:active{opacity:.85}
 <form method="POST" action="/register?t=__TOKEN__">
 <input name="key" placeholder="Setup key" required autocomplete="off" autocapitalize="off" spellcheck="false">
 <input name="url" placeholder="Management URL (optional)">
-<button type="submit">Register on TV</button>
+<button type="submit">Register TV</button>
 </form>
 </body></html>
 """
@@ -64,99 +59,119 @@ def write_status(obj):
     except Exception:
         pass
 
-class H(BaseHTTPRequestHandler):
-    def log_message(self, *a):
-        pass
-
-    def allowed(self):
-        q = parse_qs(urlparse(self.path).query)
-        t = (q.get("t") or [""])[0]
-        if TOKEN and hmac.compare_digest(t.encode(), TOKEN.encode()):
-            return True
-        self.send_error(403, "Scan the QR code on the TV again")
-        return False
-
-    def do_GET(self):
-        if not self.allowed():
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.end_headers()
-        self.wfile.write(FORM.replace("__TOKEN__", TOKEN).encode("utf-8"))
-
-    timeout = 20
-
-    def do_POST(self):
-        if not self.allowed():
-            return
-        n = min(max(int(self.headers.get("Content-Length") or 0), 0), 4096)
-        raw = self.rfile.read(n).decode("utf-8", "replace")
-        qs = parse_qs(raw)
-        key = (qs.get("key") or [""])[0].strip()
-        url = (qs.get("url") or [""])[0].strip()
-        if not key or not all(c.isalnum() or c in "-_" for c in key):
-            self.send_response(400)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write((ERR % "Invalid setup key.").encode("utf-8"))
-            write_status({"ok": False, "error": "invalid key"})
-            return
-        if url and not (url.startswith("http://") or url.startswith("https://")):
-            self.send_response(400)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write((ERR % "Invalid management URL.").encode("utf-8"))
-            write_status({"ok": False, "error": "invalid url"})
-            return
-        write_status({"ok": True, "phase": "registering", "key_len": len(key)})
-        cmd = ["sh", CTL, "register", key]
-        if url:
-            cmd.append(url)
+def unquote(v):
+    parts = v.replace("+", " ").split("%")
+    out = parts[0]
+    for x in parts[1:]:
         try:
-            r = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            killer = threading.Timer(120, r.kill)
-            killer.start()
-            out = r.communicate()[0].decode("utf-8", "replace")
-            killer.cancel()
-            if r.returncode == 0:
-                write_status({"ok": True, "phase": "done", "msg": out[-500:]})
-                body = OK
-                code = 200
-            else:
-                write_status({"ok": False, "phase": "failed", "msg": out[-500:]})
-                body = ERR % ("Registration failed on TV.<br><pre>%s</pre>" % out[-300:].replace("<","&lt;"))
-                code = 500
-        except Exception as e:
-            write_status({"ok": False, "phase": "failed", "msg": str(e)})
-            body = ERR % str(e)
-            code = 500
-        self.send_response(code)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(body.encode("utf-8"))
+            out += chr(int(x[:2], 16)) + x[2:]
+        except ValueError:
+            out += "%" + x
+    return out
 
-class ReuseHTTPServer(HTTPServer):
-    allow_reuse_address = True
+def fields(text):
+    d = {}
+    for pair in text.split("&"):
+        k, _, v = pair.partition("=")
+        d[unquote(k)] = unquote(v).strip()
+    return d
+
+def same(a, b):
+    if len(a) != len(b):
+        return False
+    r = 0
+    for x, y in zip(a, b):
+        r |= ord(x) ^ ord(y)
+    return r == 0
+
+def text(data):
+    return data if isinstance(data, str) else data.decode("latin-1")
+
+def reply(conn, code, body):
+    data = body if isinstance(body, bytes) else body.encode("utf-8")
+    head = ("HTTP/1.1 %s\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\n"
+            "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n") % (code, len(data))
+    conn.sendall(head.encode("ascii") + data)
+
+def fail(conn, message, status):
+    write_status({"ok": False, "phase": "failed", "msg": status})
+    reply(conn, "400 Bad Request", ERR % message)
+
+def register(conn, form):
+    key = form.get("key", "")
+    url = form.get("url", "")
+    ok = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    if not key or not all(c in ok + "-_" for c in key):
+        return fail(conn, "Invalid setup key.", "invalid key")
+    if url and not (url.startswith(("http://", "https://")) and all(c in ok + "-_.:/" for c in url)):
+        return fail(conn, "Invalid management URL.", "invalid url")
+    write_status({"ok": True, "phase": "registering"})
+    signal.alarm(150)
+    pipe = os.popen("sh '%s' register '%s' '%s' 2>&1" % (CTL, key, url))
+    out = pipe.read()[-500:]
+    failed = pipe.close()
+    if failed is None:
+        write_status({"ok": True, "phase": "done", "msg": out})
+        reply(conn, "200 OK", OK)
+    else:
+        write_status({"ok": False, "phase": "failed", "msg": out})
+        reply(conn, "500 Error", ERR % "Registration failed on the TV.")
+    os._exit(0)
+
+def handle(conn):
+    conn.settimeout(15)
+    data = ""
+    while "\r\n\r\n" not in data and len(data) < 8192:
+        chunk = text(conn.recv(2048))
+        if not chunk:
+            return
+        data += chunk
+    head, _, body = data.partition("\r\n\r\n")
+    lines = head.split("\r\n")
+    first = lines[0].split(" ")
+    if len(first) < 2:
+        return
+    method, path = first[0], first[1]
+    query = fields(path.partition("?")[2])
+    if not TOKEN or not same(query.get("t", ""), TOKEN):
+        return reply(conn, "403 Forbidden", ERR % "Scan the QR code on the TV again.")
+    if method == "GET":
+        return reply(conn, "200 OK", FORM.replace("__TOKEN__", TOKEN))
+    length = 0
+    for line in lines[1:]:
+        name, _, value = line.partition(":")
+        if name.lower() == "content-length" and value.strip().isdigit():
+            length = min(int(value), 4096)
+    while len(body) < length:
+        chunk = text(conn.recv(2048))
+        if not chunk:
+            break
+        body += chunk
+    register(conn, fields(body))
+
+def expire(*_):
+    write_status({"ok": False, "phase": "expired"})
+    os._exit(0)
 
 def main():
     if not os.path.isdir(DATA):
         os.makedirs(DATA)
     write_status({"ok": True, "phase": "waiting"})
-    httpd = ReuseHTTPServer(("0.0.0.0", PORT), H)
-    def expire():
-        write_status({"ok": False, "phase": "expired"})
-        os._exit(0)
-    t = threading.Timer(LIFETIME, expire)
-    t.daemon = True
-    t.start()
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server.bind(("0.0.0.0", PORT))
+    server.listen(5)
+    signal.signal(signal.SIGALRM, expire)
+    signal.alarm(LIFETIME)
     print("listening on %s" % PORT)
     sys.stdout.flush()
-    try:
-        httpd.serve_forever()
-    except KeyboardInterrupt:
-        pass
+    while True:
+        conn = server.accept()[0]
+        try:
+            handle(conn)
+        except Exception as e:
+            sys.stderr.write("request failed: %s\n" % e)
+        conn.close()
 
 if __name__ == "__main__":
     main()
