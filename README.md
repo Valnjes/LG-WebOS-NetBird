@@ -4,6 +4,8 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ![NetBird Manager screen](screenshots/main.png)
 
+![Advanced settings](screenshots/settings.png)
+
 ## Features
 
 - Connect and disconnect from the TV remote
