@@ -21,6 +21,7 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 ## Requirements
 
 - Rooted LG webOS TV with Homebrew Channel
+- Python 2 or 3 on the TV (only required for phone QR setup)
 
 ## Tested on
 
@@ -169,11 +170,6 @@ The code in the QR link works while phone setup is running, for up to 5 minutes.
 - Logs are on screen under **Log files**, and on the TV in `/media/developer/netbird/`. Check them for private details before sharing.
 - Updating or registering briefly disconnects NetBird, so keep local network access to the TV.
 - Before uninstalling, turn **Start on boot** and **Auto-update** off. Settings stay in `/media/developer/netbird/`.
-
-## Requirements
-
-- Rooted LG webOS TV with Homebrew Channel
-- Python 2 or 3 on the TV (only required for phone QR setup)
 
 ## Licenses
 
