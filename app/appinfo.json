@@ -1,6 +1,6 @@
 {
   "id": "com.netbird.webos",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "vendor": "Unofficial",
   "type": "web",
   "main": "index.html",

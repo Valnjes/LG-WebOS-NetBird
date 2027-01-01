@@ -31,6 +31,11 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.3.4
+- Restyled to match **TV Shield**’s layout (status badge, single-row toolbar, 3-card summary row, and list panel) while keeping the NetBird orange color scheme
+- Shows the app version and NetBird client version right beside the **NetBird Manager** title
+- Replaced `Element.closest` with a webOS 4-compatible helper for smoother background refresh
+
 ### 1.3.3
 - Moved **Start on boot** and **Auto-update** onto the main screen beside **Clients** and **Exit nodes**
 - Active toggles now highlight in orange to match the rest of the interface
