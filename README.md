@@ -167,7 +167,7 @@ The code in the QR link works while phone setup is running, for up to 5 minutes.
 | TV | Model | webOS | Notes |
 |----|--------|--------|--------|
 | LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.72 | Author |
-| LG SM8600 | 49SM8600PLA | webOS 4.1, FW 05.50.00 | Author |
+| LG SM8600 | 49SM8600PLA | webOS 4.10.0, FW 05.50.00 | Author |
 
 ## Licenses
 
