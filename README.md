@@ -18,6 +18,13 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Device details (press OK on a device)
 - Pop-up notice for new NetBird Manager releases (with Start on boot on, or after opening the app)
 
+## Tested on
+
+| TV | Model | webOS | Notes |
+|----|--------|--------|--------|
+| LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.72 | Author |
+| LG SM8600 | 49SM8600PLA | webOS 4.10.0, FW 05.50.00 | Author |
+
 ## Changelog
 
 ### 1.3.2
@@ -163,13 +170,6 @@ The code in the QR link works while phone setup is running, for up to 5 minutes.
 
 - Rooted LG webOS TV with Homebrew Channel
 - Python 2 or 3 on the TV (only required for phone QR setup)
-
-## Tested on
-
-| TV | Model | webOS | Notes |
-|----|--------|--------|--------|
-| LG B4 | OLED65B49LA | webOS 26 (11.2.0), FW 43.22.72 | Author |
-| LG SM8600 | 49SM8600PLA | webOS 4.10.0, FW 05.50.00 | Author |
 
 ## Licenses
 
