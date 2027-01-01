@@ -32,6 +32,10 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.3.3
+- Moved **Start on boot** and **Auto-update** onto the main screen beside **Clients** and **Exit nodes**
+- Active toggles now highlight in orange to match the rest of the interface
+
 ### 1.3.2
 - Fixed a missing character in "Wi-Fi"
 - The phone button now says "Register TV"

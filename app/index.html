@@ -43,6 +43,8 @@ button:focus,input:focus,#d .c:focus,#o:focus{border-color:#fff}
 #o{border:.2vw solid transparent;border-top-color:#fd4601}
 #set{background:#1e222a;border:0;border-top:.3vw solid #fd4601}
 .kv b,small{color:#99a3b1}#reboot{background:#c92a2a}
+#bar button{padding:.7vw 1vw;margin:0 .45vw .6vw 0;white-space:nowrap}
+#count{white-space:nowrap}
 </style></head><body>
 <div id="set-backdrop"></div>
 <div id="set" hidden>
@@ -51,8 +53,6 @@ button:focus,input:focus,#d .c:focus,#o:focus{border-color:#fff}
   <div id="actions">
     <button id="phone">Setup via phone (QR)</button>
     <button id="reg">Register</button>
-    <button id="boot">Start on boot</button>
-    <button id="auto">Auto-update: off</button>
     <button id="log">Show boot log</button>
     <button id="logs">Log files</button>
     <button id="rev">Use built-in version</button><button id="reboot">TV Reboot</button>
@@ -64,7 +64,7 @@ button:focus,input:focus,#d .c:focus,#o:focus{border-color:#fff}
 <div class="c"><div id="me"></div><button id="tg">…</button></div>
 <button id="up" class="wide on" hidden></button>
 </div>
-<div id="r"><div><b id="count">Devices</b> &nbsp; <button data-f="clients" class="on">Clients</button><button data-f="exit">Exit nodes</button></div><div id="d"></div><pre id="o" class="c" tabindex="0"></pre></div></div>
+<div id="r"><div id="bar"><b id="count">Devices</b> &nbsp; <button data-f="clients" class="on">Clients</button><button data-f="exit">Exit nodes</button><button id="boot">Start on boot: off</button><button id="auto">Auto-update: off</button></div><div id="d"></div><pre id="o" class="c" tabindex="0"></pre></div></div>
 <script src="qrcode.js"></script>
 <script>
 var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ',st={},nets=[],f='clients',busy=0,live={};
@@ -220,12 +220,12 @@ add('Last handshake',when(q.lastWireguardHandshake));
 if(q.transferReceived||q.transferSent)add('Received / sent',((q.transferReceived||0)/1048576).toFixed(1)+' MB / '+((q.transferSent||0)/1048576).toFixed(1)+' MB');
 if(q.networks&&q.networks.length)add('Networks',q.networks.join(', '));
 return L.join('\n')}
-$('up').onclick=function(){$('up').hidden=true;act('update')};var au='off';function at(){$('auto').textContent='Auto-update: '+au}
+$('up').onclick=function(){$('up').hidden=true;act('update')};var au='off';function at(){var b=$('auto');b.textContent='Auto-update: '+au;b.className=au=='on'?'on':''}
 $('auto').onclick=function(){au=au=='on'?'off':'on';at();run('auto '+au,function(){})};run('isauto',function(t){au=t.trim()=='on'?'on':'off';at()});
 $('log').onclick=function(){run('bootlog',show)};function show(t){var o=$('o');o.textContent=t;o.scrollTop=o.scrollHeight;o.focus()}
 $('logs').onclick=function(){run('logs',show)};$('rev').onclick=function(){au='off';at();act('revert')};
 $('reg').onclick=function(){var k=$('key').value.trim(),u=$('url').value.trim();if(!/^[A-Za-z0-9\-]+$/.test(k)||(u&&!/^https?:\/\/[\w.\-:\/]+$/.test(u))){$('o').textContent='Check the key and URL.';return}$('key').value='';act('register '+k+(u?' '+u:''))};
-var boot='off';function bt(){$('boot').textContent='Start on boot: '+boot}
+var boot='off';function bt(){var b=$('boot');b.textContent='Start on boot: '+boot;b.className=boot=='on'?'on':''}
 $('boot').onclick=function(){boot=boot=='on'?'off':'on';bt();run('boot '+boot,function(){})};
 [].forEach.call(document.querySelectorAll('[data-f]'),function(b){b.onclick=function(){f=b.dataset.f;[].forEach.call(document.querySelectorAll('[data-f]'),function(x){x.className=x==b?'on':''});draw()}});
 document.onkeydown=function(e){
