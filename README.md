@@ -2,8 +2,7 @@
 
 Manager app that bundles the official NetBird Linux ARM client for rooted LG webOS TVs.
 
-<img width="3576" height="1264" alt="image" src="https://github.com/user-attachments/assets/b98adfd9-b56a-48ad-bc44-6efb33e4bfaf" />
-<img width="3618" height="1634" alt="image" src="https://github.com/user-attachments/assets/0ff7afff-8209-461f-8383-7245286d533c" />
+![NetBird Manager screen](screenshots/main.png)
 
 ## Features
 
@@ -18,6 +17,10 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Pop-up notice for new NetBird Manager releases (with Start on boot on, or after opening the app)
 
 ## Changelog
+
+### 1.3.0
+- New icon
+- New design matching TV Shield, in orange
 
 ### 1.2.7
 - Minor tweaks
