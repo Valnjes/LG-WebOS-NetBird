@@ -27,7 +27,7 @@ announce() { i=0
   echo "$(now) screen check: $S"
   sleep 20; echo "$(now) pop-up sent: $(toast "NetBird is connected")"; }
 notice() { toast "NetBird Manager $1 has been released"; }
-appcheck() { V=$(curl -fsSL https://api.github.com/repos/Valnjes/LG-WebOS-NetBird/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9.]*\)".*/\1/p' | head -1)
+appcheck() { V=$(curl -fsSL https://api.github.com/repos/Valnjes/LG-WebOS-NetBird-Manager-Client/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([0-9.]*\)".*/\1/p' | head -1)
   C=$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' "${APP%/bin}/appinfo.json")
   [ -n "$V" ] && [ -n "$C" ] && newer "$V" "$C" && [ "$V" != "$(cat /tmp/netbird-noticed 2>/dev/null)" ] && notice "$V" >/dev/null && echo "$V" > /tmp/netbird-noticed; }
 case "$1" in
