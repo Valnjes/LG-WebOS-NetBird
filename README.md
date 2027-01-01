@@ -12,8 +12,7 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Device list with direct or relayed connections, and exit-node selection
 - Register with a setup key (no SSH needed)
 - **Setup via phone:** scan a QR code and enter the setup key in your phone browser (same Wi‑Fi; requires Python 2 or 3 on the TV)
-- Start on boot (can take about 2 minutes)
-- Manual update button and optional auto-update (experimental)
+- Start on boot and optional auto-update toggles right on the main screen (boot can take about 2 minutes; auto-update is experimental)
 - On-screen log viewer
 - Device details (press OK on a device)
 - Pop-up notice for new NetBird Manager releases (with Start on boot on, or after opening the app)
