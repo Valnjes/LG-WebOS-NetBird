@@ -18,6 +18,10 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Device details (press OK on a device)
 - Pop-up notice for new NetBird Manager releases (with Start on boot on, or after opening the app)
 
+## Requirements
+
+- Rooted LG webOS TV with Homebrew Channel
+
 ## Tested on
 
 | TV | Model | webOS | Notes |
