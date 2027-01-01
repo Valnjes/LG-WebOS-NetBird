@@ -15,6 +15,7 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 - Start on boot and optional auto-update toggles right on the main screen (boot can take about 2 minutes; auto-update is experimental)
 - On-screen log viewer
 - Device details (press OK on a device)
+- App and NetBird client versions shown right beside the **NetBird Manager** title
 - Pop-up notice for new NetBird Manager releases (with Start on boot on, or after opening the app)
 
 ## Requirements
@@ -30,6 +31,9 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 | LG SM8600 | 49SM8600PLA | webOS 4.10.0, FW 05.50.00 | Author |
 
 ## Changelog
+
+### 1.3.5
+- **Setup via phone (QR)** now opens in its own centered pop-up modal so the entire QR code, link, and instructions are visible and focused immediately without scrolling
 
 ### 1.3.4
 - Restyled to match **TV Shield**’s layout (status badge, single-row toolbar, 3-card summary row, and list panel) while keeping the NetBird orange color scheme
@@ -152,12 +156,14 @@ The package is written to `out/`. The app version comes from `app/appinfo.json`.
 
 ## Install
 
+Download `com.netbird.webos_1.3.5_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-NetBird-Manager-Client/releases) and install it via **Homebrew Channel** or `ares-install`:
+
 ```bash
 ares-setup-device
-ares-install out/com.netbird.webos_<version>_all.ipk -d <device>
+ares-install com.netbird.webos_1.3.5_all.ipk -d <device>
 ```
 
-Then open the app and register under the gear button (on-screen, or via **Setup via phone**), or over SSH:
+Then open the app and register under **Settings** (on-screen, or via **Setup via phone (QR)**), or over SSH:
 
 ```bash
 sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <SETUP_KEY> [management-url]
@@ -166,8 +172,8 @@ sh /media/developer/apps/usr/palm/applications/com.netbird.webos/bin/start.sh <S
 ### Phone QR setup
 
 1. TV and phone must be on the **same Wi‑Fi**.
-2. Open the gear panel → **Setup via phone (QR)**.
-3. Scan the QR code, enter your setup key on the phone, submit.
+2. Open **Settings** → **Setup via phone (QR)** to pop up the QR code.
+3. Scan the QR code, enter your setup key on the phone, submit. Press **Close** or **BACK** to dismiss the pop-up.
 4. **Python 2 or 3** must be available on the TV (`python3` or `python` in `PATH`).
 
 The code in the QR link works while phone setup is running, for up to 5 minutes. The page uses plain HTTP, so use it only on a network you trust.
@@ -190,4 +196,4 @@ Client code is BSD-3-Clause; the management, signal, and relay servers are AGPL-
 
 ## Credits
 
-Built with help from Claude (Anthropic) and Grok (xAI).
+Built with help from Claude (Anthropic), Grok (xAI), and Gemini (Google).

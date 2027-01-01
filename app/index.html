@@ -275,11 +275,46 @@
       border-color: #c92a2a;
       color: #fff;
     }
-    #qrbox { text-align: center; margin-top: .8vw; }
-    #qrbox img { width: 13vw; height: 13vw; background: #fff; border-radius: .5vw; padding: .4vw; }
-    #qrbox .url { font-size: .85vw; color: #ff9f76; word-break: break-all; margin-top: .5vw; }
-    #qrbox .hint { font-size: .85vw; color: #9aa6b5; margin-top: .4vw; }
-    #qrbox .err { color: #fda4af; }
+    #qr-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: rgba(8, 10, 14, 0.86);
+      z-index: 60;
+    }
+    #qr-backdrop.show { display: block; }
+    #qr-modal {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 34vw;
+      max-width: 90vw;
+      max-height: 92vh;
+      overflow-y: auto;
+      z-index: 65;
+      background: #1b2028;
+      border: .2vw solid #394454;
+      border-top: .32vw solid #fd4601;
+      border-radius: .9vw;
+      padding: 1.6vw 2vw;
+      text-align: center;
+    }
+    #qrbox { text-align: center; margin: .4vw 0 1vw; }
+    #qrbox img {
+      width: 17vw;
+      height: 17vw;
+      max-width: 50vh;
+      max-height: 50vh;
+      background: #fff;
+      border-radius: .6vw;
+      padding: .5vw;
+      display: inline-block;
+    }
+    #qrbox .url { font-size: .95vw; color: #ff9f76; word-break: break-all; margin-top: .75vw; }
+    #qrbox .hint { font-size: .95vw; color: #9aa6b5; margin-top: .45vw; line-height: 1.35; }
+    #qrbox .err { font-size: 1.05vw; color: #fda4af; margin-bottom: .3vw; }
+    #qr-close { width: 100%; text-align: center; margin: 0; }
     #ask {
       position: fixed;
       top: 0; right: 0; bottom: 0; left: 0;
@@ -314,14 +349,22 @@
       <button id="rev" type="button">Use built-in version</button>
       <button id="reboot" type="button">TV Reboot</button>
     </div>
-    <div id="qrbox" hidden></div>
+  </div>
+  <div id="qr-backdrop"></div>
+  <div id="qr-modal" hidden>
+    <div class="modal-header">
+      <h2>Setup via phone</h2>
+      <small>BACK = close</small>
+    </div>
+    <div id="qrbox"></div>
+    <button id="qr-close" type="button">Close</button>
   </div>
 
   <header>
     <div class="brand">
       <img src="largeIcon.png" alt="" />
       <h1>NetBird Manager</h1>
-      <span id="versions" class="versions">v1.3.4</span>
+      <span id="versions" class="versions">v1.3.5</span>
     </div>
     <span id="state-badge" class="badge">Disconnected</span>
   </header>
@@ -371,7 +414,7 @@
 
   <script src="qrcode.js"></script>
   <script>
-var APP_VER='1.3.4';
+var APP_VER='1.3.5';
 var P='/media/developer/apps/usr/palm/applications/com.netbird.webos/bin/nb-ctl.sh ';
 var st={},nets=[],f='clients',busy=0,live={};
 function $(i){return document.getElementById(i)}
@@ -497,24 +540,55 @@ function openSet(){
 }
 $('gear').onclick=function(){if($('set').hidden)openSet();else closeSet()};
 $('set-backdrop').onclick=function(){closeSet()};
-/* Capture remote Back via history while panel is open */
+/* QR setup popup helpers */
+var qrPushed=false;
+function _hideQr(skipStop){
+  if(window._qrPoll){clearInterval(window._qrPoll);window._qrPoll=null}
+  var box=$('qrbox');if(box){box.dataset.live='';box.innerHTML=''}
+  $('qr-modal').hidden=true;
+  $('qr-backdrop').className='';
+  if(!skipStop)run('setup-stop',function(){});
+}
+function openQr(){
+  $('qr-modal').hidden=false;
+  $('qr-backdrop').className='show';
+  if(!qrPushed){try{history.pushState({nbqr:1},'')}catch(e){}qrPushed=true}
+  setTimeout(function(){$('qr-close').focus()},30);
+}
+function closeQr(fromPop){
+  if($('qr-modal').hidden)return;
+  _hideQr(false);
+  if(qrPushed){
+    qrPushed=false;
+    if(!fromPop){try{history.back()}catch(e){}}
+  }
+  if(!$('set').hidden)$('phone').focus();
+}
+$('qr-close').onclick=function(){closeQr(false)};
+$('qr-backdrop').onclick=function(){closeQr(false)};
+/* Capture remote Back via history while panels are open */
 (function(){
   var pushed=false;
   var _o=openSet,_c=closeSet;
   openSet=function(){_o();if(!pushed){try{history.pushState({nbset:1},'')}catch(e){}pushed=true}};
-  closeSet=function(){_c();if(pushed){pushed=false;try{history.back()}catch(e){}}};
-  window.addEventListener('popstate',function(){if(window.askBack&&window.askBack())return;if(!$('set').hidden){_c();pushed=false}});
+  closeSet=function(){
+    if(!$('qr-modal').hidden){_hideQr(false);qrPushed=false}
+    _c();
+    if(pushed){pushed=false;try{history.back()}catch(e){}}
+  };
+  window.addEventListener('popstate',function(){
+    if(window.askBack&&window.askBack())return;
+    if(!$('qr-modal').hidden){closeQr(true);return}
+    if(!$('set').hidden){_c();pushed=false}
+  });
 })();
 $('phone').onclick=function(){
   var box=$('qrbox');
-  if(!box.hidden && box.dataset.live==='1'){
-    run('setup-stop',function(){});
-    box.hidden=true;box.dataset.live='';box.innerHTML='';
-    if(window._qrPoll){clearInterval(window._qrPoll);window._qrPoll=null}
-    return;
-  }
-  box.hidden=false;box.innerHTML='<div class="hint">Starting…</div>';
+  box.dataset.live='';
+  box.innerHTML='<div class="hint">Starting…</div>';
+  openQr();
   run('setup-start',function(t){
+    if($('qr-modal').hidden)return;
     t=(t||'').trim();
     if(!t||t==='NO_IP'||t==='NO_PYTHON'||t==='START_FAILED'||t.indexOf('http')!==0){
       var msg='Could not start phone setup.';
@@ -522,26 +596,31 @@ $('phone').onclick=function(){
       if(t==='NO_PYTHON')msg='Python is required on the TV for phone setup.';
       if(t==='START_FAILED')msg='Could not start the local setup server.';
       box.innerHTML='<div class="err">'+msg+'</div><div class="hint">'+(t||'')+'</div>';
+      $('qr-close').focus();
       return;
     }
     var url=t.split('\n')[0].trim();
     var code=qrcode(0,'M');code.addData(url);code.make();var q=code.createDataURL(8,32);
     box.dataset.live='1';
-    box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Scan with your phone (same Wi-Fi). Tap the button again to stop.</div>';
+    box.innerHTML='<img alt="QR" src="'+q+'"><div class="url">'+url+'</div><div class="hint">Scan with your phone on the same Wi-Fi, then enter your setup key.</div>';
+    $('qr-close').focus();
     if(window._qrPoll)clearInterval(window._qrPoll);
     window._qrPoll=setInterval(function(){
       run('setup-status',function(s){
+        if($('qr-modal').hidden)return;
         try{
           var j=JSON.parse(s);
           if(j.phase==='done'){
-            box.innerHTML='<div class="hint" style="color:#87ce91">Registered from phone. You can close this.</div>';
+            box.innerHTML='<div class="hint" style="color:#87ce91;font-size:1.1vw">Registered from phone. You can close this.</div>';
             box.dataset.live='';
             clearInterval(window._qrPoll);window._qrPoll=null;
             run('setup-stop',function(){});
             setTimeout(load,800);
           }else if(j.phase==='expired'){
-            box.innerHTML='<div class="hint">Code expired. Tap the button to try again.</div>';box.dataset.live='';
-            clearInterval(window._qrPoll);window._qrPoll=null;run('setup-stop',function(){});
+            box.innerHTML='<div class="hint">Code expired. Close and press Setup via phone (QR) to try again.</div>';
+            box.dataset.live='';
+            clearInterval(window._qrPoll);window._qrPoll=null;
+            run('setup-stop',function(){});
           }else if(j.phase==='failed'){
             box.innerHTML='<div class="err">Phone setup failed</div><div class="hint">'+(j.msg||'')+'</div>';
           }else if(j.phase==='registering'){
@@ -551,14 +630,6 @@ $('phone').onclick=function(){
       });
     },2000);
   });
-};
-/* stop setup server when settings close */
-var _closeSetPhone=closeSet;
-closeSet=function(){
-  if(window._qrPoll){clearInterval(window._qrPoll);window._qrPoll=null}
-  var box=$('qrbox');if(box){box.hidden=true;box.dataset.live='';box.innerHTML=''}
-  run('setup-stop',function(){});
-  _closeSetPhone();
 };
 document.addEventListener('visibilitychange',function(){if(document.hidden&&!$('set').hidden)closeSet()});
 ['key','url'].forEach(function(id){
@@ -623,7 +694,14 @@ $('boot').onclick=function(){boot=boot=='on'?'off':'on';bt();run('boot '+boot,fu
 });
 document.onkeydown=function(e){
   var k=e.keyCode||e.which;
+  if((k===461||k===27)&&!$('qr-modal').hidden){closeQr(false);e.preventDefault();e.stopPropagation();return}
   if((k===461||k===27)&&!$('set').hidden){closeSet();e.preventDefault();e.stopPropagation();return}
+  if(!$('qr-modal').hidden){
+    var qc=$('qr-close');
+    if(qc&&document.activeElement!==qc)qc.focus();
+    if(k>=37&&k<=40){e.preventDefault();e.stopPropagation()}
+    return;
+  }
   var v={37:[-1,0],38:[0,-1],39:[1,0],40:[0,1]}[k];
   if(!v)return;
   var a=document.activeElement;
@@ -633,7 +711,7 @@ document.onkeydown=function(e){
   var scope=$('set').hidden?document:$('set');
   var r=a.getBoundingClientRect(),best,s=1e9;
   [].forEach.call(scope.querySelectorAll('button,input,#d .c,#o'),function(n){
-    if($('set').hidden&&inEl(n,'set'))return;
+    if($('set').hidden&&(inEl(n,'set')||inEl(n,'qr-modal')))return;
     var q=n.getBoundingClientRect();if(n==a||!q.width)return;
     var x=q.left+q.width/2-r.left-r.width/2,y=q.top+q.height/2-r.top-r.height/2,m=x*v[0]+y*v[1];
     if(m<=1)return;
