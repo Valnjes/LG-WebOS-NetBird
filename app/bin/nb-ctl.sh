@@ -53,7 +53,7 @@ case "$1" in
       if [ -f "$DATA/$f" ]; then tail -n 40 "$DATA/$f" | sed 's/[0-9A-Fa-f]\{8\}-[0-9A-Fa-f-]\{27\}/[hidden]/g'; else echo "(none yet)"; fi; echo; done ;;
   status) "$NB" status --json ;;
   up) daemon; "$NB" up && toast "NetBird is connected" >/dev/null ;;
-  reboot) sync; reboot ;;
+  reboot) (sleep 1; sync; reboot || /sbin/reboot || busybox reboot) >/dev/null 2>&1 & echo "Rebooting the TV…" ;;
   down) "$NB" down ;;
   register) daemon; "$NB" down >/dev/null 2>&1
     if [ -n "$3" ]; then "$NB" up --setup-key "$2" --management-url "$3"; else "$NB" up --setup-key "$2"; fi ;;

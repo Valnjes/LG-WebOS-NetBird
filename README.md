@@ -32,6 +32,17 @@ Manager app that bundles the official NetBird Linux ARM client for rooted LG web
 
 ## Changelog
 
+### 1.3.8
+- Fixed closing the **Log viewer** or **Setup via phone (QR)** pop-up so **Settings** stays open and keeps focus on the button you pressed (prevents the synthetic `history.back()` event from cascading and closing Settings)
+- Fixed the header version badge staying stuck on `v1.3.5` after the first status refresh (`APP_VER` now matches the installed version)
+
+### 1.3.7
+- **Show boot log** and **Log files** now open in a large centered pop-up viewer matching **Settings** and **Setup via phone (QR)** — scroll with **Up/Down**, switch to **Close** at the bottom or with **Left/Right**, and press **BACK** to return right back to Settings
+
+### 1.3.6
+- Fixed **TV Reboot** and its confirmation button (**OK = reboot the TV**) so both display the same crisp white focus border as all other buttons
+- Made pressing **OK** to confirm reboot reliable (handles `keyCode`/`which`/`Enter`/`OK` directly, re-focuses after paint on slower TVs, shortens the double-tap guard from `600ms` to `250ms`, and runs `sync; reboot` in the background with `/sbin/reboot` and `busybox reboot` fallbacks)
+
 ### 1.3.5
 - **Setup via phone (QR)** now opens in its own centered pop-up modal so the entire QR code, link, and instructions are visible and focused immediately without scrolling
 
@@ -156,11 +167,11 @@ The package is written to `out/`. The app version comes from `app/appinfo.json`.
 
 ## Install
 
-Download `com.netbird.webos_1.3.5_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-NetBird-Manager-Client/releases) and install it via **Homebrew Channel** or `ares-install`:
+Download `com.netbird.webos_1.3.7_all.ipk` from [Releases](https://github.com/Valnjes/LG-WebOS-NetBird-Manager-Client/releases) and install it via **Homebrew Channel** or `ares-install`:
 
 ```bash
 ares-setup-device
-ares-install com.netbird.webos_1.3.5_all.ipk -d <device>
+ares-install com.netbird.webos_1.3.7_all.ipk -d <device>
 ```
 
 Then open the app and register under **Settings** (on-screen, or via **Setup via phone (QR)**), or over SSH:
